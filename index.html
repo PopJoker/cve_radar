@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVE Radar — 無伺服器本機自動追蹤儀表板</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(12px);
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/20">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-white tracking-tight truncate">CVE Radar</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              純本機無伺服器
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate" id="headerSyncStatus">尚未連結本機資料夾 · 使用 LocalStorage 暫存</p>
+        </div>
+      </div>
+
+      <!-- Desktop Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnFolderSync" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="folder-sync" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden md:inline" id="btnFolderText">連結本機資料夾</span>
+        </button>
+        <button id="btnRunUpdate" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 transition disabled:opacity-50 disabled:cursor-not-allowed">
+          <i data-lucide="refresh-cw" class="w-4 h-4" id="iconRunUpdate"></i>
+          <span>立即偵測 CVE</span>
+        </button>
+        <button id="btnOpenOnboarding" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="設定精靈 / 匯入匯出">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto scrollbar-thin border-t border-slate-800/60">
+      <button data-tab="dashboard" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-cyan-400 text-cyan-300 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> 漏洞總覽
+      </button>
+      <button data-tab="watchlist" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="list-checks" class="w-4 h-4"></i> 追蹤項目 (<span id="tabWatchlistCount">0</span>)
+      </button>
+      <button data-tab="schedule" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="calendar-clock" class="w-4 h-4"></i> 排程與自動化
+      </button>
+      <button data-tab="storage" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="folder-open" class="w-4 h-4"></i> 本機 JSON 與資料夾
+      </button>
+    </div>
+  </header>
+
+  <!-- Update Progress Banner -->
+  <div id="progressBanner" class="hidden bg-cyan-950/80 border-b border-cyan-800/60 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-cyan-200">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+        <span id="progressText">正在連線 NIST NVD API 2.0 進行偵測...</span>
+      </div>
+      <div class="w-full sm:w-56 bg-slate-900 rounded-full h-2 overflow-hidden border border-cyan-800/60">
+        <div id="progressBar" class="bg-cyan-400 h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="tab-view space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass-card rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>已偵測 CVE 總數</span>
+            <i data-lucide="bug" class="w-4 h-4 text-cyan-400"></i>
+          </div>
+          <div class="text-2xl font-bold text-white" id="kpiTotalCves">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" id="kpiPagesInfo">共 0 頁 JSON 封包</div>
+        </div>
+        <div class="glass-card rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>高危 / 嚴重 (Critical & High)</span>
+            <i data-lucide="flame" class="w-4 h-4 text-rose-400"></i>
+          </div>
+          <div class="text-2xl font-bold text-rose-400" id="kpiHighCrit">0</div>
+          <div class="text-[11px] text-slate-400 mt-1" id="kpiUnackCount">尚未標記處理：0</div>
+        </div>
+        <div class="glass-card rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>目前排程週期</span>
+            <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="text-lg sm:text-xl font-bold text-emerald-300 truncate" id="kpiScheduleLabel">每日更新</div>
+          <div class="text-[11px] text-slate-400 mt-1 truncate" id="kpiNextRun">下次自動檢查：尚未執行</div>
+        </div>
+        <div class="glass-card rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>上次同步時間</span>
+            <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div class="text-sm sm:text-base font-semibold text-white truncate" id="kpiLastSync">尚未執行</div>
+          <div class="text-[11px] text-slate-400 mt-1 truncate" id="kpiStorageMode">儲存模式：LocalStorage</div>
+        </div>
+      </div>
+
+      <!-- Chart + Quick Add Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="glass-card rounded-xl p-4 lg:col-span-2 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-white">CVSS 嚴重程度分佈</h2>
+              <p class="text-xs text-slate-400">依據目前追蹤項目產出的漏洞等級統計</p>
+            </div>
+            <button id="btnLoadSampleCves" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              載入離線測試漏洞
+            </button>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="severityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white mb-1">快速新增追蹤項目</h2>
+            <p class="text-xs text-slate-400 mb-3">輸入軟體、套件或系統關鍵字（如 nginx、openssl、fortinet）</p>
+            <form id="quickAddForm" class="space-y-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">關鍵字 / 產品名稱</label>
+                <input id="quickKeyword" type="text" required placeholder="例：openssl 或 apache http" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">最低警示等級</label>
+                <select id="quickSeverity" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+                  <option value="ALL">全部等級 (ALL)</option>
+                  <option value="CRITICAL">僅嚴重 (CRITICAL)</option>
+                  <option value="HIGH" selected>高危以上 (HIGH+)</option>
+                  <option value="MEDIUM">中危以上 (MEDIUM+)</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> 加入追蹤清單
+              </button>
+            </form>
+          </div>
+          <div class="pt-3 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+            <span>目前追蹤中項目</span>
+            <span class="font-semibold text-cyan-300" id="quickWatchCount">0 項</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CVE Filter & Paginated Table -->
+      <div class="glass-card rounded-xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">CVE 偵測結果列表（每頁自動封裝為 JSON）</h2>
+            <p class="text-xs text-slate-400">每頁顯示 8 筆，可將單頁訊息儲存至本機資料夾或匯出 JSON 檔案</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="filterSearch" type="text" placeholder="搜尋 CVE 編號或關鍵字..." class="pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-44 sm:w-52" />
+            </div>
+            <select id="filterSeverity" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500">
+              <option value="ALL">所有等級</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <select id="filterProduct" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500">
+              <option value="ALL">所有追蹤項目</option>
+            </select>
+            <button id="btnExportPageJson" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 transition" title="將目前這一頁的 CVE 訊息打包下載為 JSON">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i> 匯出本頁 JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                <th class="py-3 px-4">CVE ID</th>
+                <th class="py-3 px-4">追蹤項目</th>
+                <th class="py-3 px-4">嚴重度 / CVSS</th>
+                <th class="py-3 px-4">發布日期</th>
+                <th class="py-3 px-4">摘要說明</th>
+                <th class="py-3 px-4 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="cveTableBody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Bar -->
+        <div class="px-4 py-3 bg-slate-900/40 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+          <div id="paginationInfo">顯示第 0 - 0 筆，共 0 筆</div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPrevPage" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">上一頁</button>
+            <span id="pageIndicator" class="px-2 text-slate-300 font-medium">1 / 1</span>
+            <button id="btnNextPage" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">下一頁</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WATCHLIST -->
+    <section id="view-watchlist" class="tab-view hidden space-y-6">
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">追蹤項目管理</h2>
+            <p class="text-xs text-slate-400">所有項目皆儲存於 LocalStorage，並在連結資料夾後同步寫入 <code class="text-cyan-300">cve-tracker-config.json</code></p>
+          </div>
+          <button id="btnAddSampleWatchlist" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition">
+            加入常用範例項目
+          </button>
+        </div>
+
+        <form id="watchlistAddForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-6 p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-300 mb-1">產品 / 關鍵字 *</label>
+            <input id="wlKeyword" type="text" required placeholder="例如：nginx, kubernetes, chrome, fortios" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">備註 / 系統標籤</label>
+            <input id="wlTag" type="text" placeholder="例如：Production Web" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2 px-4 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold transition">
+              新增追蹤
+            </button>
+          </div>
+        </form>
+
+        <div id="watchlistGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCHEDULE -->
+    <section id="view-schedule" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Schedule Wizard -->
+        <div class="glass-card rounded-xl p-5 space-y-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">自動更新排程引導設定</h2>
+            <p class="text-xs text-slate-400 mt-1">選擇您偏好的 CVE 偵測頻率。因為無伺服器架構由您的電腦端發起更新，我們提供「開啟網頁自動檢查」與「本機作業系統定時喚醒腳本」。</p>
+          </div>
+
+          <div class="space-y-3">
+            <label class="block text-xs font-medium text-slate-300">1. 選擇更新週期</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-freq="daily" class="freq-card p-3 rounded-xl border text-left transition">
+                <div class="text-sm font-semibold text-white">每日更新</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">每 24 小時檢查</div>
+              </button>
+              <button type="button" data-freq="weekly" class="freq-card p-3 rounded-xl border text-left transition">
+                <div class="text-sm font-semibold text-white">每週更新</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">每 7 天定期彙整</div>
+              </button>
+              <button type="button" data-freq="monthly" class="freq-card p-3 rounded-xl border text-left transition">
+                <div class="text-sm font-semibold text-white">每月更新</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">每 30 天例行盤點</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">2. 偏好更新時間</label>
+              <input id="schedTime" type="time" value="09:00" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div id="schedExtraContainer">
+              <label class="block text-xs font-medium text-slate-300 mb-1" id="schedExtraLabel">週期細節</label>
+              <select id="schedExtraValue" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+                <!-- Dynamic -->
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-800">
+            <label class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
+              <div>
+                <div class="text-xs font-medium text-white">開啟網頁時自動檢查是否到期</div>
+                <div class="text-[11px] text-slate-400">若距離上次更新已超過設定週期，立即自動偵測新 CVE</div>
+              </div>
+              <input id="schedAutoOnOpen" type="checkbox" class="w-4 h-4 accent-cyan-500" checked />
+            </label>
+            <label class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
+              <div>
+                <div class="text-xs font-medium text-white">啟用桌面通知提醒 (Notification API)</div>
+                <div class="text-[11px] text-slate-400">偵測到新的高危漏洞時發送瀏覽器通知</div>
+              </div>
+              <input id="schedNotify" type="checkbox" class="w-4 h-4 accent-cyan-500" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">NVD API Key（選填，可提高查詢速率）</label>
+              <input id="nvdApiKey" type="password" placeholder="若無可留空" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="flex items-end">
+              <button id="btnSaveSchedule" class="w-full py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                儲存排程設定
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OS Local Trigger Generator -->
+        <div class="glass-card rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">本機定時自動觸發工具（無伺服器方案）</h2>
+            <p class="text-xs text-slate-400 mt-1">
+              純前端網頁在瀏覽器關閉時無法自行執行。您可以下載下方產生的腳本或行事曆提醒，讓您的電腦在排程時間自動開啟本網頁並附帶 <code class="text-cyan-300">?autoupdate=1</code> 觸發更新。
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">目前設定摘要</span>
+              <span class="text-cyan-300 font-medium" id="schedSummaryBadge">每日 09:00</span>
+            </div>
+            <p class="text-xs text-slate-300" id="schedUrlPreview">觸發參數：?autoupdate=1</p>
+          </div>
+
+          <div class="space-y-2.5">
+            <button id="btnDownloadBat" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition text-left">
+              <div>
+                <div class="text-sm font-medium text-white">下載 Windows 排程腳本 (.bat)</div>
+                <div class="text-[11px] text-slate-400">配合 Windows「工作排程器 (Task Scheduler)」定時開啟瀏覽器更新</div>
+              </div>
+              <i data-lucide="download" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+            </button>
+
+            <button id="btnDownloadCron" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition text-left">
+              <div>
+                <div class="text-sm font-medium text-white">下載 macOS / Linux Shell 腳本 (.sh)</div>
+                <div class="text-[11px] text-slate-400">含 crontab 排程指令範例，時間到自動喚醒預設瀏覽器</div>
+              </div>
+              <i data-lucide="terminal" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            </button>
+
+            <button id="btnDownloadIcs" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition text-left">
+              <div>
+                <div class="text-sm font-medium text-white">下載定期行事曆提醒 (.ics)</div>
+                <div class="text-[11px] text-slate-400">匯入 Outlook / Google Calendar / Apple 行事曆提醒執行檢查</div>
+              </div>
+              <i data-lucide="calendar-plus" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LOCAL JSON & FOLDER ACCESS -->
+    <section id="view-storage" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">電腦本機資料夾存取權限</h2>
+              <p class="text-xs text-slate-400 mt-1">使用瀏覽器 File System Access API，直接讀取與寫入您電腦中的資料夾，不經過任何外部伺服器。</p>
+            </div>
+            <span id="fsSupportBadge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700 shrink-0">檢查中...</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">已連結資料夾名稱：</span>
+              <span class="text-white font-semibold" id="folderNameDisplay">尚未連結</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">資料夾內 JSON 檔案數：</span>
+              <span class="text-cyan-300 font-semibold" id="folderFileCountDisplay">0 個</span>
+            </div>
+            <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+              寫入結構：<code class="text-cyan-300">cve-tracker-config.json</code>（設定與追蹤項目）＋ <code class="text-cyan-300">cve-page-1.json</code>, <code class="text-cyan-300">cve-page-2.json</code>...（每頁訊息獨立封裝）
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="btnPickFolderTab" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="folder-open" class="w-4 h-4"></i> 選擇 / 授權本機資料夾
+            </button>
+            <button id="btnSyncWriteFolder" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-40" disabled>
+              立即寫入分頁 JSON 至資料夾
+            </button>
+            <button id="btnSyncReadFolder" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition disabled:opacity-40" disabled>
+              從資料夾重新讀取
+            </button>
+          </div>
+
+          <div id="folderFilesList" class="space-y-1.5 max-h-48 overflow-y-auto scrollbar-thin text-xs">
+            <!-- Listed files -->
+          </div>
+        </div>
+
+        <!-- LocalStorage & Manual JSON -->
+        <div class="glass-card rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">LocalStorage 與 JSON 匯入 / 匯出</h2>
+            <p class="text-xs text-slate-400 mt-1">首次使用可上傳 JSON 設定檔寫入 LocalStorage；亦可隨時將完整狀態匯出備份。</p>
+          </div>
+
+          <div class="border-2 border-dashed border-slate-700 hover:border-cyan-500/70 rounded-xl p-5 text-center transition cursor-pointer bg-slate-900/40" id="dropZoneStorage">
+            <input type="file" id="fileInputStorage" accept=".json,application/json" class="hidden" />
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-cyan-400 mx-auto mb-2"></i>
+            <p class="text-sm font-medium text-white">點擊或拖曳上傳 JSON 設定 / 漏洞檔</p>
+            <p class="text-xs text-slate-400 mt-1">支援匯入本工具產出的設定檔或包含關鍵字陣列的 JSON</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnExportAllJson" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4 text-cyan-400"></i> 匯出完整 JSON 備份
+            </button>
+            <button id="btnClearAllData" class="py-2 px-3 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i> 清除 LocalStorage
+            </button>
+          </div>
+
+          <div>
+            <div class="text-xs font-medium text-slate-300 mb-1.5">目前 LocalStorage JSON 結構預覽</div>
+            <pre id="jsonPreviewBox" class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-cyan-200/90 max-h-44 overflow-auto scrollbar-thin"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- First-Time Onboarding Modal -->
+  <div id="onboardingModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto scrollbar-thin">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1.5">歡迎使用 · 首次初始化設定</span>
+          <h2 class="text-lg font-bold text-white">匯入您的初始 JSON 或建立追蹤清單</h2>
+          <p class="text-xs text-slate-400 mt-1">本網頁完全運行於您的瀏覽器本機端，不會上傳資料至任何伺服器。</p>
+        </div>
+        <button id="btnCloseOnboarding" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Step 1: Upload JSON -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-200">步驟 1：上傳初始 JSON 設定檔（寫入 LocalStorage）</div>
+        <label class="block border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-4 text-center cursor-pointer bg-slate-900/50 transition">
+          <input type="file" id="onboardingFileInput" accept=".json,application/json" class="hidden" />
+          <div class="flex flex-col items-center gap-1">
+            <i data-lucide="file-json" class="w-7 h-7 text-cyan-400"></i>
+            <span class="text-sm font-medium text-white">選擇電腦中的 .json 檔案</span>
+            <span class="text-[11px] text-slate-400">可為包含 <code class="text-cyan-300">watchlist</code> 或 <code class="text-cyan-300">["nginx","openssl"]</code> 的 JSON</span>
+          </div>
+        </label>
+        <div class="flex items-center justify-between text-xs pt-1">
+          <span class="text-slate-400">還沒有 JSON 檔？</span>
+          <button id="btnDownloadTemplateJson" class="text-cyan-400 hover:underline">下載範本 JSON</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Schedule Frequency -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-200">步驟 2：選擇您的 CVE 自動更新排程</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-onb-freq="daily" class="onb-freq-btn p-2.5 rounded-lg border border-cyan-500 bg-cyan-500/15 text-xs font-semibold text-white">每日更新</button>
+          <button type="button" data-onb-freq="weekly" class="onb-freq-btn p-2.5 rounded-lg border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-300">每週更新</button>
+          <button type="button" data-onb-freq="monthly" class="onb-freq-btn p-2.5 rounded-lg border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-300">每月更新</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Optional Folder -->
+      <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-white">步驟 3（選填）：授權本機資料夾</div>
+          <div class="text-[11px] text-slate-400">將每頁漏洞資料封裝為 JSON 直接存入電腦資料夾</div>
+        </div>
+        <button id="btnOnboardingPickFolder" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shrink-0 transition">
+          選擇資料夾
+        </button>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="btnUseStarterConfig" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-semibold transition">
+          直接載入預設範本並開始偵測
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CVE Detail Modal -->
+  <div id="cveDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto scrollbar-thin">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="detailCveId" class="text-lg font-bold text-white">CVE-XXXX-XXXX</h3>
+            <span id="detailSeverityBadge" class="px-2 py-0.5 rounded text-xs font-bold">HIGH</span>
+            <span id="detailScoreBadge" class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 text-xs font-mono">CVSS 7.5</span>
+          </div>
+          <p id="detailMeta" class="text-xs text-slate-400 mt-1"></p>
+        </div>
+        <button id="btnCloseDetail" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-200 leading-relaxed" id="detailDescription"></div>
+      <div>
+        <div class="text-xs font-semibold text-slate-300 mb-2">參考來源連結</div>
+        <ul id="detailRefs" class="space-y-1 text-xs"></ul>
+      </div>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <button id="btnToggleAck" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition"></button>
+        <a id="detailNvdLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
+          前往 NVD 官方頁面 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'cve_radar_state_v1';
+      const PAGE_SIZE = 8;
+
+      const DEFAULT_STATE = {
+        initialized: false,
+        watchlist: [
+          { id: 'wl-1', keyword: 'nginx', tag: 'Web Server', minSeverity: 'HIGH', enabled: true },
+          { id: 'wl-2', keyword: 'openssl', tag: 'Crypto Lib', minSeverity: 'HIGH', enabled: true },
+          { id: 'wl-3', keyword: 'nodejs', tag: 'Runtime', minSeverity: 'MEDIUM', enabled: true }
+        ],
+        schedule: {
+          frequency: 'daily', // daily | weekly | monthly
+          time: '09:00',
+          dayOfWeek: '1',
+          dayOfMonth: '1',
+          autoOnOpen: true,
+          notify: false
+        },
+        nvdApiKey: '',
+        lastSyncAt: null,
+        cves: []
+      };
+
+      let state = loadState();
+      let dirHandle = null;
+      let currentPage = 1;
+      let currentDetailId = null;
+      let severityChart = null;
+      let isUpdating = false;
+
+      // ---------- Storage Helpers ----------
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            schedule: { ...DEFAULT_STATE.schedule, ...(parsed.schedule || {}) },
+            watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : structuredClone(DEFAULT_STATE.watchlist),
+            cves: Array.isArray(parsed.cves) ? parsed.cves : []
+          };
+        } catch (e) {
+          console.warn('localStorage read failed', e);
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('LocalStorage 寫入失敗，請改用 JSON 匯出或資料夾同步', 'error');
+        }
+        updateJsonPreview();
+        if (dirHandle) {
+          writeAllToDirectory(false).catch(() => {});
+        }
+      }
+
+      // ---------- UI Helpers ----------
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const colors = {
+          info: 'bg-slate-900 border-cyan-500/50 text-cyan-200',
+          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+          warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+          error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm flex items-center justify-between gap-2 transition-all ${colors[type] || colors.info}`;
+        el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 4000);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      function severityBadgeClass(sev) {
+        const map = {
+          CRITICAL: 'bg-rose-500/20 text-rose-300 border border-rose-500/40',
+          HIGH: 'bg-orange-500/20 text-orange-300 border border-orange-500/40',
+          MEDIUM: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+          LOW: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        };
+        return map[sev] || 'bg-slate-700/60 text-slate-300 border border-slate-600';
+      }
+
+      function freqLabel(freq) {
+        return { daily: '每日更新', weekly: '每週更新', monthly: '每月更新' }[freq] || '每日更新';
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '尚未執行';
+        try {
+          const d = new Date(iso);
+          return d.toLocaleString('zh-TW', { hour12: false });
+        } catch {
+          return iso;
+        }
+      }
+
+      function getNextRunDate() {
+        if (!state.lastSyncAt) return null;
+        const last = new Date(state.lastSyncAt);
+        const days = state.schedule.frequency === 'daily' ? 1 : state.schedule.frequency === 'weekly' ? 7 : 30;
+        return new Date(last.getTime() + days * 86400000);
+      }
+
+      function isScheduleDue() {
+        if (!state.lastSyncAt) return true;
+        const next = getNextRunDate();
+        return next ? Date.now() >= next.getTime() : true;
+      }
+
+      // ---------- Filtering & Pagination ----------
+      function getFilteredCves() {
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const sev = document.getElementById('filterSeverity').value;
+        const prod = document.getElementById('filterProduct').value;
+
+        return state.cves.filter(item => {
+          if (sev !== 'ALL' && item.severity !== sev) return false;
+          if (prod !== 'ALL' && item.matchedKeyword !== prod) return false;
+          if (q) {
+            const hay = `${item.id} ${item.matchedKeyword} ${item.description}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function getPagedItems(items) {
+        const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        return {
+          totalPages,
+          start,
+          slice: items.slice(start, start + PAGE_SIZE)
+        };
+      }
+
+      // ---------- Render Functions ----------
+      function renderAll() {
+        renderKpis();
+        renderChart();
+        renderProductFilter();
+        renderCveTable();
+        renderWatchlist();
+        renderScheduleUI();
+        renderFolderSupport();
+        updateJsonPreview();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderKpis() {
+        const total = state.cves.length;
+        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        const highCrit = state.cves.filter(c => c.severity === 'CRITICAL' || c.severity === 'HIGH').length;
+        const unack = state.cves.filter(c => !c.acknowledged).length;
+
+        document.getElementById('kpiTotalCves').textContent = total;
+        document.getElementById('kpiPagesInfo').textContent = `共 ${total === 0 ? 0 : totalPages} 頁 JSON 封包`;
+        document.getElementById('kpiHighCrit').textContent = highCrit;
+        document.getElementById('kpiUnackCount').textContent = `尚未標記處理：${unack}`;
+        document.getElementById('kpiScheduleLabel').textContent = freqLabel(state.schedule.frequency);
+
+        const nextDate = getNextRunDate();
+        document.getElementById('kpiNextRun').textContent = nextDate
+          ? `下次建議檢查：${nextDate.toLocaleDateString('zh-TW')} ${state.schedule.time}`
+          : '下次自動檢查：等待首次偵測';
+        document.getElementById('kpiLastSync').textContent = formatDate(state.lastSyncAt);
+        document.getElementById('kpiStorageMode').textContent = dirHandle
+          ? `儲存模式：本機資料夾 (${dirHandle.name})`
+          : '儲存模式：LocalStorage';
+        document.getElementById('quickWatchCount').textContent = `${state.watchlist.filter(w => w.enabled).length} 項`;
+        document.getElementById('tabWatchlistCount').textContent = state.watchlist.length;
+
+        document.getElementById('headerSyncStatus').textContent = dirHandle
+          ? `已連結資料夾「${dirHandle.name}」 · 自動雙向同步 JSON`
+          : '尚未連結本機資料夾 · 使用 LocalStorage 暫存';
+        document.getElementById('btnFolderText').textContent = dirHandle ? dirHandle.name : '連結本機資料夾';
+      }
+
+      function renderChart() {
+        const counts = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+        state.cves.forEach(c => {
+          if (counts[c.severity] !== undefined) counts[c.severity]++;
+        });
+        const data = [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW];
+        const ctx = document.getElementById('severityChart').getContext('2d');
+        if (severityChart) {
+          severityChart.data.datasets[0].data = data;
+          severityChart.update();
+          return;
+        }
+        severityChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
+            datasets: [{
+              label: 'CVE 數量',
+              data,
+              backgroundColor: ['#f43f5e', '#f97316', '#f59e0b', '#10b981'],
+              borderRadius: 6,
+              barThickness: 36
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.4)' } }
+            }
+          }
+        });
+      }
+
+      function renderProductFilter() {
+        const select = document.getElementById('filterProduct');
+        const prev = select.value;
+        const keywords = [...new Set(state.cves.map(c => c.matchedKeyword).filter(Boolean))];
+        select.innerHTML = '<option value="ALL">所有追蹤項目</option>' +
+          keywords.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+        if (keywords.includes(prev)) select.value = prev;
+      }
+
+      function renderCveTable() {
+        const filtered = getFilteredCves();
+        const { totalPages, start, slice } = getPagedItems(filtered);
+        const tbody = document.getElementById('cveTableBody');
+
+        if (slice.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-12 text-center text-slate-400">
+                <div class="flex flex-col items-center gap-2">
+                  <i data-lucide="radar" class="w-8 h-8 text-slate-600"></i>
+                  <p class="text-sm font-medium text-slate-300">目前沒有符合條件的 CVE 紀錄</p>
+                  <p class="text-xs text-slate-500">點擊右上角「立即偵測 CVE」從 NVD 公開資料庫擷取，或點擊「載入離線測試漏洞」預覽介面。</p>
+                </div>
+              </td>
+            </tr>`;
+        } else {
+          tbody.innerHTML = slice.map(cve => `
+            <tr class="hover:bg-slate-900/60 transition ${cve.acknowledged ? 'opacity-60' : ''}">
+              <td class="py-3 px-4 font-mono text-xs font-semibold text-cyan-300 whitespace-nowrap">
+                ${escapeHtml(cve.id)}
+                ${cve.acknowledged ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">已處理</span>' : ''}
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs">${escapeHtml(cve.matchedKeyword)}</span>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${severityBadgeClass(cve.severity)}">
+                  ${escapeHtml(cve.severity)} ${cve.score ? `(${cve.score})` : ''}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">${escapeHtml((cve.published || '').slice(0, 10))}</td>
+              <td class="py-3 px-4 text-xs text-slate-300 max-w-md truncate">${escapeHtml(cve.description)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button data-detail-id="${escapeHtml(cve.id)}" class="btn-detail px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 transition">詳情</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        const end = Math.min(start + slice.length, filtered.length);
+        document.getElementById('paginationInfo').textContent =
+          `顯示第 ${filtered.length === 0 ? 0 : start + 1} - ${end} 筆，共 ${filtered.length} 筆`;
+        document.getElementById('pageIndicator').textContent = `${currentPage} / ${totalPages}`;
+        document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+        document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderWatchlist() {
+        const grid = document.getElementById('watchlistGrid');
+        if (state.watchlist.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">尚未新增任何追蹤項目，請使用上方表單新增。</div>`;
+          return;
+        }
+        grid.innerHTML = state.watchlist.map(item => `
+          <div class="p-4 rounded-xl bg-slate-900/70 border ${item.enabled ? 'border-slate-700' : 'border-slate-800 opacity-60'} flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm font-semibold text-white">${escapeHtml(item.keyword)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.tag || '自訂追蹤')} · 最低 ${escapeHtml(item.minSeverity || 'ALL')}</div>
+              </div>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" data-toggle-wl="${escapeHtml(item.id)}" ${item.enabled ? 'checked' : ''} class="w-4 h-4 accent-cyan-500" />
+              </label>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+              <span class="text-slate-400">命中漏洞：${state.cves.filter(c => c.matchedKeyword === item.keyword).length} 筆</span>
+              <button data-del-wl="${escapeHtml(item.id)}" class="text-rose-400 hover:text-rose-300 font-medium">移除</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderScheduleUI() {
+        const freq = state.schedule.frequency;
+        document.querySelectorAll('.freq-card').forEach(btn => {
+          const active = btn.dataset.freq === freq;
+          btn.className = `freq-card p-3 rounded-xl border text-left transition ${
+            active ? 'border-cyan-500 bg-cyan-500/15' : 'border-slate-700 bg-slate-900/70 hover:border-slate-600'
+          }`;
+        });
+
+        document.getElementById('schedTime').value = state.schedule.time || '09:00';
+        document.getElementById('schedAutoOnOpen').checked = !!state.schedule.autoOnOpen;
+        document.getElementById('schedNotify').checked = !!state.schedule.notify;
+        document.getElementById('nvdApiKey').value = state.nvdApiKey || '';
+
+        const extraContainer = document.getElementById('schedExtraContainer');
+        const extraLabel = document.getElementById('schedExtraLabel');
+        const extraSelect = document.getElementById('schedExtraValue');
+
+        if (freq === 'daily') {
+          extraContainer.classList.add('opacity-50');
+          extraLabel.textContent = '週期細節（每日固定）';
+          extraSelect.innerHTML = '<option value="daily">每天執行一次</option>';
+          extraSelect.disabled = true;
+        } else if (freq === 'weekly') {
+          extraContainer.classList.remove('opacity-50');
+          extraLabel.textContent = '每週執行日';
+          const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+          extraSelect.disabled = false;
+          extraSelect.innerHTML = days.map((d, i) => `<option value="${i}">${d}</option>`).join('');
+          extraSelect.value = state.schedule.dayOfWeek || '1';
+        } else {
+          extraContainer.classList.remove('opacity-50');
+          extraLabel.textContent = '每月執行日期';
+          extraSelect.disabled = false;
+          extraSelect.innerHTML = Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">每月 ${i + 1} 號</option>`).join('');
+          extraSelect.value = state.schedule.dayOfMonth || '1';
+        }
+
+        document.getElementById('schedSummaryBadge').textContent = `${freqLabel(freq)} · ${state.schedule.time}`;
+      }
+
+      function renderFolderSupport() {
+        const supported = typeof window.showDirectoryPicker === 'function';
+        const badge = document.getElementById('fsSupportBadge');
+        if (supported) {
+          badge.textContent = '瀏覽器支援資料夾權限';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
+        } else {
+          badge.textContent = '環境不支援，已啟用 JSON 下載備援';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
+        }
+        document.getElementById('folderNameDisplay').textContent = dirHandle ? dirHandle.name : '尚未連結';
+        document.getElementById('btnSyncWriteFolder').disabled = !dirHandle;
+        document.getElementById('btnSyncReadFolder').disabled = !dirHandle;
+      }
+
+      function updateJsonPreview() {
+        const box = document.getElementById('jsonPreviewBox');
+        const preview = {
+          initialized: state.initialized,
+          schedule: state.schedule,
+          lastSyncAt: state.lastSyncAt,
+          watchlistCount: state.watchlist.length,
+          cveCount: state.cves.length,
+          watchlist: state.watchlist.slice(0, 3)
+        };
+        box.textContent = JSON.stringify(preview, null, 2);
+      }
+
+      // ---------- Live CVE Fetch (NIST NVD API 2.0) ----------
+      async function runCveUpdate() {
+        if (isUpdating) return;
+        const activeWatch = state.watchlist.filter(w => w.enabled);
+        if (activeWatch.length === 0) {
+          showToast('請先在「追蹤項目」啟用至少一個關鍵字', 'warn');
+          return;
+        }
+
+        isUpdating = true;
+        const btn = document.getElementById('btnRunUpdate');
+        const icon = document.getElementById('iconRunUpdate');
+        const banner = document.getElementById('progressBanner');
+        const pText = document.getElementById('progressText');
+        const pBar = document.getElementById('progressBar');
+
+        btn.disabled = true;
+        icon.classList.add('animate-spin');
+        banner.classList.remove('hidden');
+
+        const sevOrder = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1, UNKNOWN: 0 };
+        const mergedMap = new Map(state.cves.map(c => [`${c.id}__${c.matchedKeyword}`, c]));
+        let newlyAdded = 0;
+        let apiErrors = 0;
+
+        for (let i = 0; i < activeWatch.length; i++) {
+          const item = activeWatch[i];
+          pText.textContent = `(${i + 1}/${activeWatch.length}) 正在查詢 NVD API：${item.keyword}...`;
+          pBar.style.width = `${Math.round(((i + 0.5) / activeWatch.length) * 100)}%`;
+
+          try {
+            const url = new URL('https://services.nvd.nist.gov/rest/json/cves/2.0');
+            url.searchParams.set('keywordSearch', item.keyword);
+            url.searchParams.set('resultsPerPage', '10');
+
+            const headers = {};
+            if (state.nvdApiKey) headers['apiKey'] = state.nvdApiKey;
+
+            const resp = await fetch(url.toString(), { headers });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const json = await resp.json();
+            const vulns = json.vulnerabilities || [];
+
+            for (const v of vulns) {
+              const c = v.cve;
+              if (!c) continue;
+              const metric31 = c.metrics?.cvssMetricV31?.[0]?.cvssData;
+              const metric30 = c.metrics?.cvssMetricV30?.[0]?.cvssData;
+              const metric2 = c.metrics?.cvssMetricV2?.[0];
+              const sev = (metric31?.baseSeverity || metric30?.baseSeverity || metric2?.baseSeverity || 'MEDIUM').toUpperCase();
+              const score = metric31?.baseScore || metric30?.baseScore || metric2?.cvssData?.baseScore || null;
+
+              const minReq = sevOrder[item.minSeverity] || 0;
+              if ((sevOrder[sev] || 0) < minReq) continue;
+
+              const descObj = (c.descriptions || []).find(d => d.lang === 'en') || c.descriptions?.[0];
+              const key = `${c.id}__${item.keyword}`;
+              if (!mergedMap.has(key)) newlyAdded++;
+
+              mergedMap.set(key, {
+                id: c.id,
+                matchedKeyword: item.keyword,
+                severity: sev,
+                score,
+                published: c.published,
+                description: descObj ? descObj.value : '無說明',
+                references: (c.references || []).slice(0, 5).map(r => r.url),
+                acknowledged: mergedMap.get(key)?.acknowledged || false
+              });
+            }
+          } catch (err) {
+            console.warn('NVD fetch failed for', item.keyword, err);
+            apiErrors++;
+          }
+
+          if (i < activeWatch.length - 1) {
+            await new Promise(r => setTimeout(r, state.nvdApiKey ? 700 : 2200));
+          }
+        }
+
+        pBar.style.width = '100%';
+        state.cves = Array.from(mergedMap.values()).sort((a, b) => (b.published || '').localeCompare(a.published || ''));
+        state.lastSyncAt = new Date().toISOString();
+        state.initialized = true;
+        saveState();
+        renderAll();
+
+        if (apiErrors > 0 && newlyAdded === 0) {
+          showToast('連線 NVD API 受限或離線中，可點「載入離線測試漏洞」檢視效果', 'warn');
+        } else {
+          showToast(`偵測完成！新增 ${newlyAdded} 筆 CVE，共 ${state.cves.length} 筆`, 'success');
+          if (state.schedule.notify && newlyAdded > 0 && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('CVE Radar 偵測通知', { body: `發現 ${newlyAdded} 筆符合追蹤清單的新漏洞` });
+          }
+        }
+
+        setTimeout(() => {
+          banner.classList.add('hidden');
+          pBar.style.width = '0%';
+        }, 1200);
+
+        btn.disabled = false;
+        icon.classList.remove('animate-spin');
+        isUpdating = false;
+      }
+
+      function loadSampleCves() {
+        const samples = [
+          {
+            id: 'CVE-2024-7347',
+            matchedKeyword: 'nginx',
+            severity: 'MEDIUM',
+            score: 5.5,
+            published: '2024-08-14T16:15:00.000',
+            description: 'NGINX ngx_http_mp4_module vulnerability allowing worker process crash via specially crafted mp4 file.',
+            references: ['https://nvd.nist.gov/vuln/detail/CVE-2024-7347'],
+            acknowledged: false
+          },
+          {
+            id: 'CVE-2024-6387',
+            matchedKeyword: 'openssl',
+            severity: 'HIGH',
+            score: 8.1,
+            published: '2024-07-01T10:15:00.000',
+            description: 'Signal handler race condition in OpenSSH server (regreSSHion) on glibc-based Linux systems.',
+            references: ['https://nvd.nist.gov/vuln/detail/CVE-2024-6387'],
+            acknowledged: false
+          },
+          {
+            id: 'CVE-2024-5535',
+            matchedKeyword: 'openssl',
+            severity: 'CRITICAL',
+            score: 9.1,
+            published: '2024-06-27T14:15:00.000',
+            description: 'SSL_select_next_proto buffer overread in OpenSSL when passed an empty supported client protocols buffer.',
+            references: ['https://nvd.nist.gov/vuln/detail/CVE-2024-5535'],
+            acknowledged: false
+          },
+          {
+            id: 'CVE-2024-27980',
+            matchedKeyword: 'nodejs',
+            severity: 'HIGH',
+            score: 7.8,
+            published: '2024-04-04T15:15:00.000',
+            description: 'Node.js command injection via batch files on Windows when calling child_process.spawn without shell option sanitization.',
+            references: ['https://nvd.nist.gov/vuln/detail/CVE-2024-27980'],
+            acknowledged: false
+          }
+        ];
+        const map = new Map(state.cves.map(c => [`${c.id}__${c.matchedKeyword}`, c]));
+        samples.forEach(s => map.set(`${s.id}__${s.matchedKeyword}`, s));
+        state.cves = Array.from(map.values());
+        state.lastSyncAt = new Date().toISOString();
+        state.initialized = true;
+        saveState();
+        renderAll();
+        showToast('已載入離線測試漏洞資料並封裝為分頁 JSON', 'success');
+      }
+
+      // ---------- File System Access API ----------
+      async function pickLocalFolder() {
+        if (typeof window.showDirectoryPicker !== 'function') {
+          showToast('目前瀏覽器或預覽環境不支援資料夾權限，請改用 JSON 匯入/匯出', 'warn');
+          return;
+        }
+        try {
+          dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          showToast(`已取得資料夾「${dirHandle.name}」讀寫權限`, 'success');
+          await readFromDirectoryIfExists();
+          await writeAllToDirectory(false);
+          renderAll();
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            showToast('無法取得資料夾權限：' + err.message, 'error');
+          }
+        }
+      }
+
+      async function writeJsonFileToDir(filename, dataObj) {
+        if (!dirHandle) return;
+        const fh = await dirHandle.getFileHandle(filename, { create: true });
+        const writable = await fh.createWritable();
+        await writable.write(JSON.stringify(dataObj, null, 2));
+        await writable.close();
+      }
+
+      async function writeAllToDirectory(notify = true) {
+        if (!dirHandle) return;
+        await writeJsonFileToDir('cve-tracker-config.json', {
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          schedule: state.schedule,
+          watchlist: state.watchlist,
+          lastSyncAt: state.lastSyncAt
+        });
+
+        const totalPages = Math.max(1, Math.ceil(state.cves.length / PAGE_SIZE));
+        for (let p = 1; p <= totalPages; p++) {
+          const start = (p - 1) * PAGE_SIZE;
+          await writeJsonFileToDir(`cve-page-${p}.json`, {
+            page: p,
+            pageSize: PAGE_SIZE,
+            totalItems: state.cves.length,
+            exportedAt: new Date().toISOString(),
+            items: state.cves.slice(start, start + PAGE_SIZE)
+          });
+        }
+
+        await listFolderJsonFiles();
+        if (notify) showToast(`已將設定與 ${totalPages} 頁 CVE JSON 寫入「${dirHandle.name}」`, 'success');
+      }
+
+      async function readFromDirectoryIfExists() {
+        if (!dirHandle) return;
+        let loadedCves = [];
+        let foundConfig = false;
+        for await (const entry of dirHandle.values()) {
+          if (entry.kind !== 'file' || !entry.name.endsWith('.json')) continue;
+          const file = await entry.getFile();
+          const text = await file.text();
+          try {
+            const parsed = JSON.parse(text);
+            if (entry.name === 'cve-tracker-config.json') {
+              foundConfig = true;
+              if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
+              if (parsed.schedule) state.schedule = { ...state.schedule, ...parsed.schedule };
+              if (parsed.lastSyncAt) state.lastSyncAt = parsed.lastSyncAt;
+            } else if (entry.name.startsWith('cve-page-') && Array.isArray(parsed.items)) {
+              loadedCves = loadedCves.concat(parsed.items);
+            }
+          } catch {}
+        }
+        if (loadedCves.length > 0) {
+          state.cves = loadedCves;
+        }
+        if (foundConfig || loadedCves.length > 0) {
+          state.initialized = true;
+          saveState();
+          showToast('已從本機資料夾讀取既有 JSON 設定與分頁漏洞資料', 'info');
+        }
+        await listFolderJsonFiles();
+      }
+
+      async function listFolderJsonFiles() {
+        const listEl = document.getElementById('folderFilesList');
+        if (!dirHandle) {
+          listEl.innerHTML = '';
+          document.getElementById('folderFileCountDisplay').textContent = '0 個';
+          return;
+        }
+        const names = [];
+        for await (const entry of dirHandle.values()) {
+          if (entry.kind === 'file' && entry.name.endsWith('.json')) {
+            names.push(entry.name);
+          }
+        }
+        names.sort();
+        document.getElementById('folderFileCountDisplay').textContent = `${names.length} 個`;
+        listEl.innerHTML = names.map(n => `
+          <div class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
+            <span class="font-mono text-cyan-300">${escapeHtml(n)}</span>
+            <span class="text-[11px] text-emerald-400">已同步</span>
+          </div>
+        `).join('');
+      }
+
+      // ---------- Import / Export Helpers ----------
+      function downloadTextFile(filename, content, mime = 'application/json') {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function handleJsonImport(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed)) {
+              // Support simple array of strings or watchlist objects
+              state.watchlist = parsed.map((x, idx) => typeof x === 'string'
+                ? { id: `wl-imp-${idx}`, keyword: x, tag: '匯入項目', minSeverity: 'HIGH', enabled: true }
+                : { id: x.id || `wl-imp-${idx}`, keyword: x.keyword || String(x), tag: x.tag || '匯入', minSeverity: x.minSeverity || 'HIGH', enabled: x.enabled !== false }
+              );
+            } else if (typeof parsed === 'object' && parsed !== null) {
+              if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
+              if (parsed.schedule) state.schedule = { ...state.schedule, ...parsed.schedule };
+              if (Array.isArray(parsed.cves)) state.cves = parsed.cves;
+              if (Array.isArray(parsed.items)) state.cves = parsed.items;
+            }
+            state.initialized = true;
+            saveState();
+            renderAll();
+            document.getElementById('onboardingModal').classList.add('hidden');
+            showToast('JSON 匯入成功並已寫入 LocalStorage！', 'success');
+          } catch (e) {
+            showToast('JSON 格式解析失敗，請確認檔案內容是否正確', 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // ---------- Event Listeners ----------
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            const active = b.dataset.tab === target;
+            b.className = `tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap flex items-center gap-1.5 ${
+              active ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`;
+          });
+          document.querySelectorAll('.tab-view').forEach(v => {
+            v.classList.toggle('hidden', v.id !== `view-${target}`);
+          });
+        });
+      });
+
+      document.getElementById('btnRunUpdate').addEventListener('click', runCveUpdate);
+      document.getElementById('btnLoadSampleCves').addEventListener('click', loadSampleCves);
+      document.getElementById('btnFolderSync').addEventListener('click', pickLocalFolder);
+      document.getElementById('btnPickFolderTab').addEventListener('click', pickLocalFolder);
+      document.getElementById('btnOnboardingPickFolder').addEventListener('click', pickLocalFolder);
+      document.getElementById('btnSyncWriteFolder').addEventListener('click', () => writeAllToDirectory(true));
+      document.getElementById('btnSyncReadFolder').addEventListener('click', async () => {
+        await readFromDirectoryIfExists();
+        renderAll();
+      });
+
+      // Quick Add Watchlist
+      document.getElementById('quickAddForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const kw = document.getElementById('quickKeyword').value.trim();
+        const sev = document.getElementById('quickSeverity').value;
+        if (!kw) return;
+        state.watchlist.push({
+          id: `wl-${Date.now()}`,
+          keyword: kw,
+          tag: '快速新增',
+          minSeverity: sev,
+          enabled: true
+        });
+        document.getElementById('quickKeyword').value = '';
+        saveState();
+        renderAll();
+        showToast(`已新增追蹤「${kw}」`, 'success');
+      });
+
+      // Watchlist Tab Add
+      document.getElementById('watchlistAddForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const kw = document.getElementById('wlKeyword').value.trim();
+        const tag = document.getElementById('wlTag').value.trim();
+        if (!kw) return;
+        state.watchlist.push({
+          id: `wl-${Date.now()}`,
+          keyword: kw,
+          tag: tag || '自訂追蹤',
+          minSeverity: 'HIGH',
+          enabled: true
+        });
+        document.getElementById('wlKeyword').value = '';
+        document.getElementById('wlTag').value = '';
+        saveState();
+        renderAll();
+        showToast(`已新增追蹤「${kw}」`, 'success');
+      });
+
+      document.getElementById('btnAddSampleWatchlist').addEventListener('click', () => {
+        const presets = ['apache', 'kubernetes', 'postgresql', 'fortinet'];
+        let added = 0;
+        presets.forEach(p => {
+          if (!state.watchlist.some(w => w.keyword.toLowerCase() === p)) {
+            state.watchlist.push({ id: `wl-${Date.now()}-${added}`, keyword: p, tag: '熱門元件', minSeverity: 'HIGH', enabled: true });
+            added++;
+          }
+        });
+        saveState();
+        renderAll();
+        showToast(added ? `已加入 ${added} 個常用追蹤項目` : '範例項目已全部在清單中', 'info');
+      });
+
+      document.getElementById('watchlistGrid').addEventListener('click', e => {
+        const delId = e.target.dataset.delWl;
+        if (delId) {
+          state.watchlist = state.watchlist.filter(w => w.id !== delId);
+          saveState();
+          renderAll();
+          showToast('已移除追蹤項目', 'info');
+        }
+      });
+      document.getElementById('watchlistGrid').addEventListener('change', e => {
+        const toggleId = e.target.dataset.toggleWl;
+        if (toggleId) {
+          const item = state.watchlist.find(w => w.id === toggleId);
+          if (item) item.enabled = e.target.checked;
+          saveState();
+          renderAll();
+        }
+      });
+
+      // Filters & Pagination
+      ['filterSearch', 'filterSeverity', 'filterProduct'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          currentPage = 1;
+          renderCveTable();
+        });
+      });
+      document.getElementById('btnPrevPage').addEventListener('click', () => {
+        if (currentPage > 1) { currentPage--; renderCveTable(); }
+      });
+      document.getElementById('btnNextPage').addEventListener('click', () => {
+        currentPage++; renderCveTable();
+      });
+
+      document.getElementById('btnExportPageJson').addEventListener('click', () => {
+        const filtered = getFilteredCves();
+        const { slice } = getPagedItems(filtered);
+        const payload = {
+          page: currentPage,
+          pageSize: PAGE_SIZE,
+          exportedAt: new Date().toISOString(),
+          items: slice
+        };
+        downloadTextFile(`cve-page-${currentPage}.json`, JSON.stringify(payload, null, 2));
+        showToast(`已匯出第 ${currentPage} 頁 JSON 封包`, 'success');
+      });
+
+      // Detail Modal
+      document.getElementById('cveTableBody').addEventListener('click', e => {
+        const btn = e.target.closest('.btn-detail');
+        if (!btn) return;
+        const id = btn.dataset.detailId;
+        const item = state.cves.find(c => c.id === id);
+        if (!item) return;
+        currentDetailId = id;
+        document.getElementById('detailCveId').textContent = item.id;
+        const sevEl = document.getElementById('detailSeverityBadge');
+        sevEl.textContent = item.severity;
+        sevEl.className = `px-2 py-0.5 rounded text-xs font-bold ${severityBadgeClass(item.severity)}`;
+        document.getElementById('detailScoreBadge').textContent = item.score ? `CVSS ${item.score}` : 'CVSS N/A';
+        document.getElementById('detailMeta').textContent = `追蹤項目：${item.matchedKeyword} · 發布日期：${formatDate(item.published)}`;
+        document.getElementById('detailDescription').textContent = item.description;
+        document.getElementById('detailNvdLink').href = `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(item.id)}`;
+        document.getElementById('detailRefs').innerHTML = (item.references || []).map(u =>
+          `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline break-all">${escapeHtml(u)}</a></li>`
+        ).join('') || '<li class="text-slate-500">無額外參考連結</li>';
+        document.getElementById('btnToggleAck').textContent = item.acknowledged ? '取消標記已處理' : '標記為已處理';
+        document.getElementById('cveDetailModal').classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseDetail').addEventListener('click', () => {
+        document.getElementById('cveDetailModal').classList.add('hidden');
+      });
+      document.getElementById('btnToggleAck').addEventListener('click', () => {
+        const item = state.cves.find(c => c.id === currentDetailId);
+        if (item) {
+          item.acknowledged = !item.acknowledged;
+          saveState();
+          renderAll();
+          document.getElementById('btnToggleAck').textContent = item.acknowledged ? '取消標記已處理' : '標記為已處理';
+          showToast(item.acknowledged ? '已標記為已處理' : '已恢復未處理狀態', 'info');
+        }
+      });
+
+      // Schedule Controls
+      document.querySelectorAll('.freq-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.schedule.frequency = btn.dataset.freq;
+          renderScheduleUI();
+        });
+      });
+
+      document.getElementById('btnSaveSchedule').addEventListener('click', async () => {
+        state.schedule.time = document.getElementById('schedTime').value || '09:00';
+        state.schedule.autoOnOpen = document.getElementById('schedAutoOnOpen').checked;
+        state.schedule.notify = document.getElementById('schedNotify').checked;
+        state.nvdApiKey = document.getElementById('nvdApiKey').value.trim();
+
+        if (state.schedule.frequency === 'weekly') {
+          state.schedule.dayOfWeek = document.getElementById('schedExtraValue').value;
+        } else if (state.schedule.frequency === 'monthly') {
+          state.schedule.dayOfMonth = document.getElementById('schedExtraValue').value;
+        }
+
+        if (state.schedule.notify && 'Notification' in window && Notification.permission === 'default') {
+          await Notification.requestPermission();
+        }
+        saveState();
+        renderAll();
+        showToast('排程設定已儲存至 LocalStorage', 'success');
+      });
+
+      // OS Script Generators
+      document.getElementById('btnDownloadBat').addEventListener('click', () => {
+        const bat = `@echo off\r\nREM CVE Radar 本機定時自動更新腳本\r\nREM 請將本檔加入 Windows 工作排程器 (${freqLabel(state.schedule.frequency)} ${state.schedule.time})\r\nstart "" "file:///C:/path/to/cve-tracker.html?autoupdate=1"\r\n`;
+        downloadTextFile('cve-radar-autoupdate.bat', bat, 'text/plain');
+        showToast('已下載 Windows .bat 排程腳本，請修改檔案路徑後加入工作排程器', 'info');
+      });
+
+      document.getElementById('btnDownloadCron').addEventListener('click', () => {
+        const [hh, mm] = (state.schedule.time || '09:00').split(':');
+        const cronExpr = state.schedule.frequency === 'daily'
+          ? `${mm} ${hh} * * *`
+          : state.schedule.frequency === 'weekly'
+            ? `${mm} ${hh} * * ${state.schedule.dayOfWeek || 1}`
+            : `${mm} ${hh} ${state.schedule.dayOfMonth || 1} * *`;
+        const sh = `#!/bin/bash\n# Crontab 建議設定: ${cronExpr} /path/to/cve-radar-autoupdate.sh\nopen "file:///path/to/cve-tracker.html?autoupdate=1" 2>/dev/null || xdg-open "file:///path/to/cve-tracker.html?autoupdate=1"\n`;
+        downloadTextFile('cve-radar-autoupdate.sh', sh, 'text/plain');
+        showToast('已下載 macOS/Linux .sh 腳本與 Crontab 範例', 'info');
+      });
+
+      document.getElementById('btnDownloadIcs').addEventListener('click', () => {
+        const rule = state.schedule.frequency === 'daily' ? 'DAILY' : state.schedule.frequency === 'weekly' ? 'WEEKLY' : 'MONTHLY';
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//CVE Radar//Local Scheduler//ZH',
+          'BEGIN:VEVENT',
+          'SUMMARY:CVE Radar 定期漏洞檢查',
+          'DESCRIPTION:開啟本機 CVE Radar 網頁執行自動偵測',
+          `RRULE:FREQ=${rule}`,
+          'DTSTART:20261209T090000',
+          'DTEND:20261209T091500',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+        downloadTextFile('cve-radar-reminder.ics', ics, 'text/calendar');
+        showToast('已下載定期行事曆提醒 (.ics)', 'success');
+      });
+
+      // Storage Tab Import / Export
+      const dropZone = document.getElementById('dropZoneStorage');
+      const fileInput = document.getElementById('fileInputStorage');
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-cyan-400'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-cyan-400'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-cyan-400');
+        handleJsonImport(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', e => handleJsonImport(e.target.files[0]));
+
+      document.getElementById('btnExportAllJson').addEventListener('click', () => {
+        downloadTextFile(`cve-radar-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2));
+        showToast('已匯出完整 JSON 備份', 'success');
+      });
+
+      document.getElementById('btnClearAllData').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        state = structuredClone(DEFAULT_STATE);
+        currentPage = 1;
+        renderAll();
+        showToast('已清除 LocalStorage 資料', 'warn');
+      });
+
+      // Onboarding Modal
+      document.getElementById('btnOpenOnboarding').addEventListener('click', () => {
+        document.getElementById('onboardingModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseOnboarding').addEventListener('click', () => {
+        state.initialized = true;
+        saveState();
+        document.getElementById('onboardingModal').classList.add('hidden');
+      });
+      document.getElementById('onboardingFileInput').addEventListener('change', e => handleJsonImport(e.target.files[0]));
+      document.getElementById('btnDownloadTemplateJson').addEventListener('click', () => {
+        const tpl = {
+          watchlist: [
+            { id: 'wl-1', keyword: 'nginx', tag: 'Web Proxy', minSeverity: 'HIGH', enabled: true },
+            { id: 'wl-2', keyword: 'openssl', tag: 'TLS', minSeverity: 'HIGH', enabled: true }
+          ],
+          schedule: { frequency: 'daily', time: '09:00', autoOnOpen: true }
+        };
+        downloadTextFile('cve-tracker-template.json', JSON.stringify(tpl, null, 2));
+      });
+      document.querySelectorAll('.onb-freq-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.schedule.frequency = btn.dataset.onbFreq;
+          document.querySelectorAll('.onb-freq-btn').forEach(b => {
+            const active = b.dataset.onbFreq === state.schedule.frequency;
+            b.className = `onb-freq-btn p-2.5 rounded-lg border text-xs font-semibold ${
+              active ? 'border-cyan-500 bg-cyan-500/15 text-white' : 'border-slate-700 bg-slate-900 text-slate-300'
+            }`;
+          });
+          renderScheduleUI();
+        });
+      });
+      document.getElementById('btnUseStarterConfig').addEventListener('click', () => {
+        state.initialized = true;
+        saveState();
+        document.getElementById('onboardingModal').classList.add('hidden');
+        renderAll();
+        runCveUpdate();
+      });
+
+      // ---------- Init ----------
+      renderAll();
+      if (!state.initialized) {
+        document.getElementById('onboardingModal').classList.remove('hidden');
+      } else if (new URLSearchParams(window.location.search).get('autoupdate') === '1' || (state.schedule.autoOnOpen && isScheduleDue())) {
+        runCveUpdate();
+      }
+    })();
+  </script>
+</body>
+</html>
