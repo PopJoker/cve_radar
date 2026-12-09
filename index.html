@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CVE Radar — 無伺服器本機自動追蹤儀表板</title>
+  <title>CVE Radar｜漏洞風險追蹤</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -13,6 +13,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
+  <link rel="stylesheet" href="/radar.css" />
+  <script>try{if(localStorage.getItem('cve_radar_theme_v1')==='light')document.documentElement.classList.add('theme-light')}catch{}</script>
   <style>
     body {
       font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
@@ -42,74 +44,37 @@
   </style>
 </head>
 
-<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
-
+<body class="min-h-screen antialiased selection:bg-blue-500/25 selection:text-blue-100">
+  <div class="app-shell">
+  <aside class="sidebar" aria-label="主要導覽">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="activity"></i></div>
+      <div><div class="brand-name">CVE Radar</div><div class="brand-caption">VULNERABILITY WORKSPACE</div></div>
+    </div>
+    <div class="side-label">工作區</div>
+    <nav class="side-nav" aria-label="工作區導覽">
+      <button data-tab="dashboard" class="tab-btn border-cyan-400" aria-current="page"><i data-lucide="layout-dashboard"></i><span>漏洞總覽</span></button>
+      <button data-tab="watchlist" class="tab-btn"><i data-lucide="list-checks"></i><span>追蹤項目</span><span class="tab-count" id="tabWatchlistCount">0</span></button>
+      <button data-tab="schedule" class="tab-btn"><i data-lucide="calendar-clock"></i><span>排程與自動化</span></button>
+      <button data-tab="storage" class="tab-btn"><i data-lucide="database"></i><span>資料與備份</span></button>
+    </nav>
+    <div class="side-bottom">
+      <div class="local-card"><span class="local-dot"></span><div><div class="local-title">本機儲存已啟用</div><div class="local-copy" id="sidebarStorageNote">資料保留在此瀏覽器</div></div></div>
+      <button id="btnFolderSync" class="side-action"><i data-lucide="folder-sync"></i><span id="btnFolderText">連結本機資料夾</span></button>
+      <button id="btnOpenOnboarding" class="side-action"><i data-lucide="settings-2"></i><span>設定與資料匯入</span></button>
+      <button id="btnThemeToggle" class="side-action" aria-label="切換淺色模式"><i id="themeToggleIcon" data-lucide="sun"></i><span id="themeToggleText">淺色模式</span></button>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="crumb"><span id="headerSyncStatus" class="sr-only"></span><span>CVE RADAR</span><span class="crumb-sep">/</span><strong>漏洞管理工作區</strong></div>
+      <div class="top-actions">
+        <button id="btnRunUpdate" class="run-button"><i data-lucide="refresh-cw" id="iconRunUpdate"></i><span>立即偵測</span></button>
+      </div>
+    </header>
   <!-- Toast Container -->
   <div id="toastContainer"
-    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div
-          class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/20">
-          <i data-lucide="shield-alert" class="w-5 h-5 text-white"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold text-white tracking-tight truncate">CVE Radar</h1>
-            <span
-              class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-              純本機無伺服器
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 truncate" id="headerSyncStatus">尚未連結本機資料夾 · 使用 LocalStorage 暫存</p>
-        </div>
-      </div>
-
-      <!-- Desktop Actions -->
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btnFolderSync"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          <i data-lucide="folder-sync" class="w-4 h-4 text-amber-400"></i>
-          <span class="hidden md:inline" id="btnFolderText">連結本機資料夾</span>
-        </button>
-        <button id="btnRunUpdate"
-          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 transition disabled:opacity-50 disabled:cursor-not-allowed">
-          <i data-lucide="refresh-cw" class="w-4 h-4" id="iconRunUpdate"></i>
-          <span>立即偵測 CVE</span>
-        </button>
-        <button id="btnOpenOnboarding"
-          class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="設定精靈 / 匯入匯出">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Sub Navigation Tabs -->
-    <div
-      class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto scrollbar-thin border-t border-slate-800/60">
-      <button data-tab="dashboard"
-        class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-cyan-400 text-cyan-300 whitespace-nowrap flex items-center gap-1.5">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> 漏洞總覽
-      </button>
-      <button data-tab="watchlist"
-        class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
-        <i data-lucide="list-checks" class="w-4 h-4"></i> 追蹤項目 (<span id="tabWatchlistCount">0</span>)
-      </button>
-      <button data-tab="schedule"
-        class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
-        <i data-lucide="calendar-clock" class="w-4 h-4"></i> 排程與自動化
-      </button>
-      <button data-tab="storage"
-        class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
-        <i data-lucide="folder-open" class="w-4 h-4"></i> 本機 JSON 與資料夾
-      </button>
-    </div>
-  </header>
-
-  <!-- Update Progress Banner -->
+    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>  <!-- Update Progress Banner -->
   <div id="progressBanner" class="hidden bg-cyan-950/80 border-b border-cyan-800/60 px-4 py-2.5">
     <div
       class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-cyan-200">
@@ -124,13 +89,21 @@
   </div>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="workspace-main flex-1 w-full py-6 space-y-6">
 
     <!-- TAB 1: DASHBOARD -->
     <section id="view-dashboard" class="tab-view space-y-6">
+      <div class="dashboard-intro">
+        <div class="intro-copy">
+          <span class="intro-eyebrow">SECURITY OPERATIONS · LOCAL</span>
+          <h2>漏洞風險總覽</h2>
+          <p>集中查看追蹤元件的安全風險，讓待處理漏洞一目了然。</p>
+        </div>
+        <div class="intro-local"><span class="local-indicator"></span>資料儲存在此瀏覽器</div>
+      </div>
       <!-- KPI Row -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="glass-card rounded-xl p-4">
+        <div class="glass-card rounded-xl p-4 stat-interactive" data-stat-filter="ALL" role="button" tabindex="0" aria-label="顯示全部 CVE">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
             <span>已偵測 CVE 總數</span>
             <i data-lucide="bug" class="w-4 h-4 text-cyan-400"></i>
@@ -138,7 +111,7 @@
           <div class="text-2xl font-bold text-white" id="kpiTotalCves">0</div>
           <div class="text-[11px] text-slate-400 mt-1" id="kpiPagesInfo">共 0 頁 JSON 封包</div>
         </div>
-        <div class="glass-card rounded-xl p-4">
+        <div class="glass-card rounded-xl p-4 stat-interactive" data-stat-filter="CRITICAL_HIGH" role="button" tabindex="0" aria-label="篩選嚴重與高危漏洞">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
             <span>高危 / 嚴重 (Critical & High)</span>
             <i data-lucide="flame" class="w-4 h-4 text-rose-400"></i>
@@ -170,7 +143,7 @@
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-semibold text-white">CVSS 嚴重程度分佈</h2>
-              <p class="text-xs text-slate-400">依據目前追蹤項目產出的漏洞等級統計</p>
+              <p class="text-xs text-slate-400 chart-data-hint">點選嚴重度長條，即可篩選下方漏洞清單</p>
             </div>
             <button id="btnLoadSampleCves"
               class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
@@ -222,15 +195,17 @@
             <h2 class="text-sm font-semibold text-white">CVE 偵測結果列表（每頁自動封裝為 JSON）</h2>
             <p class="text-xs text-slate-400">每頁顯示 8 筆，可將單頁訊息儲存至本機資料夾或匯出 JSON 檔案</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2 cve-filters">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="filterSearch" type="text" placeholder="搜尋 CVE 編號或關鍵字..."
-                class="pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-44 sm:w-52" />
+              <input id="filterSearch" type="search" aria-label="搜尋 CVE 編號或關鍵字" placeholder="搜尋 CVE 編號或關鍵字..."
+                class="pl-8 pr-9 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-44 sm:w-52" />
+              <button id="btnClearSearch" type="button" class="search-clear" aria-label="清除搜尋" title="清除搜尋"><i data-lucide="x"></i></button>
             </div>
             <select id="filterSeverity"
               class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500">
               <option value="ALL">所有等級</option>
+              <option value="CRITICAL_HIGH">嚴重 + 高危</option>
               <option value="CRITICAL">CRITICAL</option>
               <option value="HIGH">HIGH</option>
               <option value="MEDIUM">MEDIUM</option>
@@ -248,7 +223,8 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <p class="mobile-table-hint">左右滑動表格以檢視完整欄位</p>
+        <div class="overflow-x-auto table-scroll-region">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
@@ -552,6 +528,10 @@
 
   </main>
 
+  </div>
+  </div>
+  </div>
+  </div>
   <!-- First-Time Onboarding Modal -->
   <div id="onboardingModal"
     class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -638,7 +618,7 @@
   </div>
 
   <!-- CVE Detail Modal -->
-  <div id="cveDetailModal"
+  <div id="cveDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailCveId"
     class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div
       class="glass-card rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto scrollbar-thin">
@@ -652,7 +632,7 @@
           </div>
           <p id="detailMeta" class="text-xs text-slate-400 mt-1"></p>
         </div>
-        <button id="btnCloseDetail" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+        <button id="btnCloseDetail" aria-label="關閉漏洞詳情" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -676,6 +656,7 @@
   <script>
     (function () {
       const STORAGE_KEY = 'cve_radar_state_v1';
+      const THEME_KEY = 'cve_radar_theme_v1';
       const PAGE_SIZE = 8;
 
       const DEFAULT_STATE = {
@@ -805,7 +786,8 @@
         const prod = document.getElementById('filterProduct').value;
 
         return state.cves.filter(item => {
-          if (sev !== 'ALL' && item.severity !== sev) return false;
+          if (sev === 'CRITICAL_HIGH' && item.severity !== 'CRITICAL' && item.severity !== 'HIGH') return false;
+          if (sev !== 'ALL' && sev !== 'CRITICAL_HIGH' && item.severity !== sev) return false;
           if (prod !== 'ALL' && item.matchedKeyword !== prod) return false;
           if (q) {
             const hay = `${item.id} ${item.matchedKeyword} ${item.description}`.toLowerCase();
@@ -874,9 +856,19 @@
           if (counts[c.severity] !== undefined) counts[c.severity]++;
         });
         const data = [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW];
+        const lightTheme = document.documentElement.classList.contains('theme-light');
+        const axisColor = lightTheme ? '#596477' : '#c4c5cc';
+        const gridColor = lightTheme ? 'rgba(57,72,94,.16)' : 'rgba(210,210,220,0.12)';
         const ctx = document.getElementById('severityChart').getContext('2d');
         if (severityChart) {
           severityChart.data.datasets[0].data = data;
+          severityChart.options.scales.x.ticks.color = axisColor;
+          severityChart.options.scales.y.ticks.color = axisColor;
+          severityChart.options.scales.y.grid.color = gridColor;
+          severityChart.options.plugins.tooltip.backgroundColor = lightTheme ? '#ffffff' : '#202126';
+          severityChart.options.plugins.tooltip.borderColor = lightTheme ? '#d4dbe5' : '#45464f';
+          severityChart.options.plugins.tooltip.titleColor = lightTheme ? '#172033' : '#f1f1f4';
+          severityChart.options.plugins.tooltip.bodyColor = lightTheme ? '#38465b' : '#d4d4da';
           severityChart.update();
           return;
         }
@@ -887,20 +879,37 @@
             datasets: [{
               label: 'CVE 數量',
               data,
-              backgroundColor: ['#f43f5e', '#f97316', '#f59e0b', '#10b981'],
+              backgroundColor: ['rgba(119,151,205,.52)', 'rgba(119,151,205,.68)', 'rgba(119,151,205,.84)', '#a9c2e8'],
               borderRadius: 6,
-              barThickness: 36
+              barThickness: 36,
+              hoverBackgroundColor: '#c6d7f0'
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { display: false }
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: lightTheme ? '#ffffff' : '#202126',
+                borderColor: lightTheme ? '#d4dbe5' : '#45464f',
+                borderWidth: 1,
+                titleColor: lightTheme ? '#172033' : '#f1f1f4',
+                bodyColor: lightTheme ? '#38465b' : '#d4d4da',
+                padding: 10,
+                displayColors: false,
+                callbacks: { label: context => `${context.parsed.y} 筆漏洞` }
+              }
             },
+            onClick: (_event, elements) => {
+              if (!elements.length) return;
+              const severity = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'][elements[0].index];
+              applySeverityFilter(severity);
+            },
+            onHover: (event, elements) => { event.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
             scales: {
-              x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
-              y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.4)' } }
+              x: { grid: { display: false }, ticks: { color: axisColor, font: { size: 11, family: 'DM Sans, Noto Sans TC, sans-serif' } } },
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: axisColor, font: { size: 10, family: 'DM Sans, Noto Sans TC, sans-serif' }, precision: 0 }, grid: { color: gridColor } }
             }
           }
         });
@@ -1466,11 +1475,33 @@
       });
 
       // Filters & Pagination
+      function applySeverityFilter(value) {
+        document.getElementById('filterSearch').value = '';
+        document.getElementById('filterProduct').value = 'ALL';
+        document.getElementById('filterSeverity').value = value;
+        currentPage = 1;
+        renderCveTable();
+        document.getElementById('cveTableBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      document.querySelectorAll('[data-stat-filter]').forEach(card => {
+        const activate = () => applySeverityFilter(card.dataset.statFilter);
+        card.addEventListener('click', activate);
+        card.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
+        });
+      });
       ['filterSearch', 'filterSeverity', 'filterProduct'].forEach(id => {
         document.getElementById(id).addEventListener('input', () => {
           currentPage = 1;
           renderCveTable();
         });
+      });
+      document.getElementById('btnClearSearch').addEventListener('click', () => {
+        const search = document.getElementById('filterSearch');
+        search.value = '';
+        currentPage = 1;
+        renderCveTable();
+        search.focus();
       });
       document.getElementById('btnPrevPage').addEventListener('click', () => {
         if (currentPage > 1) { currentPage--; renderCveTable(); }
@@ -1513,10 +1544,15 @@
         ).join('') || '<li class="text-slate-500">無額外參考連結</li>';
         document.getElementById('btnToggleAck').textContent = item.acknowledged ? '取消標記已處理' : '標記為已處理';
         document.getElementById('cveDetailModal').classList.remove('hidden');
+        document.getElementById('btnCloseDetail').focus();
       });
 
-      document.getElementById('btnCloseDetail').addEventListener('click', () => {
-        document.getElementById('cveDetailModal').classList.add('hidden');
+      const detailModal = document.getElementById('cveDetailModal');
+      const closeDetailModal = () => detailModal.classList.add('hidden');
+      document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
+      detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetailModal(); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !detailModal.classList.contains('hidden')) closeDetailModal();
       });
       document.getElementById('btnToggleAck').addEventListener('click', () => {
         const item = state.cves.find(c => c.id === currentDetailId);
@@ -1800,6 +1836,24 @@ PY
       });
 
       // ---------- Init ----------
+      function applyTheme(theme) {
+        const nextTheme = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.classList.toggle('theme-light', nextTheme === 'light');
+        try { localStorage.setItem(THEME_KEY, nextTheme); } catch { }
+        const isDark = nextTheme === 'dark';
+        document.getElementById('themeToggleText').textContent = isDark ? '淺色模式' : '深色模式';
+        document.getElementById('btnThemeToggle').setAttribute('aria-label', isDark ? '切換淺色模式' : '切換深色模式');
+        const themeIcon = document.getElementById('themeToggleIcon');
+        if (themeIcon) themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        if (window.lucide) window.lucide.createIcons();
+        if (severityChart) renderChart();
+      }
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('theme-light') ? 'dark' : 'light');
+      });
+      let savedTheme = 'dark';
+      try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch { }
+      applyTheme(savedTheme);
       renderAll();
       if (!state.initialized) {
         document.getElementById('onboardingModal').classList.remove('hidden');
