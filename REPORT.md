@@ -305,3 +305,137 @@ html.theme-light .text-emerald-300{ color:#047857 !important; }
 3. **把單檔原型拆成可測試、可部署的結構**，並補上最基本的自動化測試。
 
 完成 5.1 與 5.2 後，這個工具就足以作為個人或小型團隊的日常 CVE 雷達；5.3 則是往「可交付產品」前進的路線。
+
+---
+
+## 9. P0 修復紀錄與驗證（2026-12-10）
+
+> 第 1～8 節為修復前的基線檢視；本節記錄 P0 完成後的實際變更與測試結果。第 7 節分數保留為修復前基準。
+
+### 9.1 變更摘要
+
+| 項目 | 修復前 | 修復後 |
+|---|---|---|
+| NVD 時間範圍 | 無日期條件，API 預設回傳最舊資料（實測為 2009 年） | `lastModStartDate` 近 7 天、`lastModEndDate` 現在 |
+| 每次查詢筆數 | `resultsPerPage=10` | `resultsPerPage=50`，每關鍵字最多保留 20 筆 |
+| 排序 | 依 API 原始順序 | 取得後依 `published` 由新到舊排序 |
+| 已拒絕漏洞 | 可能顯示 | 排除 `vulnStatus === 'Rejected'` |
+| 未知嚴重度 | 預設為 `MEDIUM` | 顯示 `UNKNOWN`，圖表與篩選器同步支援 |
+| 多字詞誤報 | 一般關鍵字查詢 | `keywordExactMatch` 精確片語＋前端描述複核 |
+| 請求逾時 | 無 | 15 秒 AbortController timeout |
+| 429／403／5xx | 直接失敗 | 最多 3 次重試，支援 `Retry-After` 與指數退避 |
+| CVSS 支援 | 以既有欄位為主 | 依序支援 v4／v3.1／v3.0／v2 |
+
+### 9.2 自動化測試（Chrome Headless + CDP）
+
+以攔截 NVD 請求的方式驗證，不消耗真實 API 額度：
+
+- 第一次 `testproduct` 請求回傳 `429` + `Retry-After: 1`，第二次成功；實測重試間隔 1014～1024 ms。
+- 共 3 次請求：`testproduct` 兩次、`Microsoft Outlook` 一次；URL 均含 7 天時間範圍與 `resultsPerPage=50`，多字詞 URL 結尾為裸 `keywordExactMatch`。
+- Rejected 的 CVE 被排除；描述未含完整片語 `Microsoft Outlook` 的誤報被排除。
+- 無 CVSS 的資料顯示 `UNKNOWN`；僅有 CVSS v4 的資料正確顯示 `MEDIUM 6.9`。
+- KPI 總數 4、高危 2；圖表計數 `[0, 2, 1, 0, 1]`；`UNKNOWN` 篩選只顯示 1 筆。
+- 0 個 console error、0 個未捕捉例外。
+
+### 9.3 真實 NVD API 驗證
+
+查詢條件：`lastModStartDate` 近 7 天、`resultsPerPage=50`。
+
+| 關鍵字 | 回傳筆數 | Rejected | lastModified 範圍 |
+|---|---:|---:|---|
+| `nginx` | 23 | 0 | 2026-12-03 ～ 2026-12-09 |
+| `openssl` | 13 | 0 | 2026-12-03 ～ 2026-12-09 |
+| `nodejs` | 1 | 0 | 2026-12-08 |
+
+三次請求皆為 HTTP 200，耗時 0.7～0.9 秒。
+
+### 9.4 剩餘風險與後續
+
+- 7 天視窗是「近期新增或更新」，可能包含舊發布但最近修改的 CVE；UI 尚未顯示 `lastModified`，使用者可能誤以為都是新漏洞。建議在表格加「最後更新」或文案標明「近 7 天更新」。
+- `keywordExactMatch` 只套用於多字詞；單字仍有誤報，完整解法是 P3 的 CPE／`virtualMatchString` 與版本範圍比對。
+- HTTP 404 目前視為空結果；若 API 路徑或參數錯誤，可能被誤判為「查無資料」，可再細分錯誤訊息。
+- 同步完成後 `progressText` 仍停留在最後一個關鍵字（進度橫幅已隱藏），屬小型體驗問題。
+- 本次測試腳本位於暫存目錄，尚未納入專案；P3 應補 Playwright 煙霧測試。
+
+---
+
+## 10. TODO.md 全項核對（2026-12-10）
+
+> **結論：尚未全部改善完畢。** 第二輪清單共 42 項：P0 5 項已完成；P1 14 項、P2 10 項、P3 8 項仍待處理。回歸驗收 5 項中，3 項通過、1 項未通過、1 項尚未實測。
+
+### 10.1 狀態總覽
+
+| 層級 | 完成 | 待處理／未通過 |
+|---|---:|---:|
+| P0 資料正確性 | 5 | 0 |
+| P1 高影響功能與可靠性 | 0 | 14 |
+| P2 體驗、無障礙與安全 | 0 | 10 |
+| P3 中長期產品化 | 0 | 8 |
+| 回歸驗收 | 3 | 2（1 未通過、1 未測） |
+
+### 10.2 P1 核對（14 項，全部未完成）
+
+| # | 待辦 | 核對結果 |
+|---:|---|---|
+| 1 | `/radar.css` 改相對路徑 | 未完成。`index.html:16` 仍為 `/radar.css`，`file://` 或子路徑部署會失效。 |
+| 2 | 移除多餘 `</div>` | 未完成。實際計數 `open=160`、`close=162`，仍有 2 個多餘結束標籤（`index.html:532-535`）。 |
+| 3 | 導覽分頁只切換樣式並同步 ARIA | 未完成。`index.html:1470-1481` 仍整段覆寫 `className`；實測切到「追蹤項目」後，`aria-current="page"` 仍留在「漏洞總覽」，且側欄按鈕被改成橫向分頁樣式。 |
+| 4 | 資料夾同步刪除多餘頁面 | 未完成。`writeAllToDirectory()` 只寫入目前頁數，沒有 `removeEntry()`；`readFromDirectoryIfExists()` 會把所有 `cve-page-*.json` 串接，舊頁會復活。 |
+| 5 | 以 IndexedDB 保存 `dirHandle` | 未完成。`dirHandle` 仍是記憶體變數（`index.html:684`），重新載入後消失，也沒有 `queryPermission`／`requestPermission`。 |
+| 6 | `saveState()` debounce 與序列化 | 未完成。`index.html:709-719` 每次同步寫 LocalStorage，資料夾寫入用 `.catch(() => {})` 吞錯，無 debounce／佇列。 |
+| 7 | 統一排程下次執行時間 | 未完成。`getNextRunDate()` 只用 `lastSyncAt + 1/7/30 天`（`index.html:770-781`），未套用 `time`、`dayOfWeek`、`dayOfMonth`；KPI 顯示的日期不是真正下次執行時間。 |
+| 8 | `.ics` 補完整欄位與正確時間 | 未完成。`index.html:1844-1861` 仍硬編碼 `DTSTART:20261209T090000`，缺 `UID`、`DTSTAMP`、`TZID`、`BYDAY`／`BYMONTHDAY`。 |
+| 9 | CVE 以 ID 唯一、`keywords` 陣列 | 未完成。合併 key 仍是 `${id}__${keyword}`（`index.html:1213-1225`）；同一 CVE 命中多關鍵字會重複列示，詳情與已處理只依 `id` 取第一筆（`index.html:1621`、`1648`）。 |
+| 10 | 移除追蹤項目時清理 CVE | 未完成。`index.html:1548-1555` 只過濾 `watchlist`，`state.cves` 完全保留，總數與高危數會虛高。 |
+| 11 | JSON 匯入 schema 驗證 | 未完成。`handleJsonImport()`（`index.html:1438-1466`）直接指派 `watchlist`／`cves`，未檢查必填欄位、長度、數量上限或型別。 |
+| 12 | 備份排除 `nvdApiKey` | 未完成。`index.html:1876-1879` 直接 `JSON.stringify(state)`，完整備份仍含明碼 API Key。 |
+| 13 | 淺色主題語意色與白色方塊 | 未完成。實測淺色主題嚴重度文字全部變成 `rgb(82, 97, 120)`，且 intro 區塊背景為純白（`radar.css:36-37`）。 |
+| 14 | P1 回歸驗收 | 未通過。切換導覽分頁已出現樣式與 `aria-current` 異常；淺色主題仍有顏色問題。 |
+
+### 10.3 P2 核對（10 項，全部未完成）
+
+| # | 待辦 | 核對結果 |
+|---:|---|---|
+| 1 | 搜尋框有內容時顯示清除按鈕 | 未完成。輸入 `CVE` 後按鈕仍為 `display:none`、沒有 `visible` class（`index.html:203`、`1583-1595`）。 |
+| 2 | 行動版補回設定與資料夾入口 | 未完成。390px 實測 `btnFolderSync`、`btnOpenOnboarding` 皆為 `display:none`（`radar.css:51`）。 |
+| 3 | `renderAll()` 不重設排程與 API Key 輸入 | 未完成。`renderScheduleUI()` 每次 render 都重設 `schedTime`、`schedAutoOnOpen`、`schedNotify`、`nvdApiKey`（`index.html:1010-1013`）。 |
+| 4 | Tabs／Modal／Toast 無障礙 | 部分。詳情 Modal 已有 `role="dialog"`、`aria-modal` 與 Esc；但 tabs 沒有 `tablist`／`tab`／`tabpanel`／`aria-selected`，引導 Modal 沒有 `role="dialog"`，Toast 沒有 `aria-live`。 |
+| 5 | 圖表替代內容 | 未完成。`#severityChart` 沒有 `aria-label`、`role` 或資料表替代（`index.html:154`）。 |
+| 6 | Toast 不遮住分頁列 | 未完成。`#toastContainer` 仍是 `fixed bottom-4 right-4`（`index.html:76-77`），與右下分頁區重疊。 |
+| 7 | favicon、meta description、OG、theme-color | 未完成。實測四者皆不存在（`index.html:4-16`）。 |
+| 8 | CDN 自架／SRI、Tailwind CLI | 未完成。三個 CDN script 都沒有 `integrity`；Tailwind 仍是 Play CDN，載入時出現 production warning。 |
+| 9 | 隱私文案修正 | 未完成。`index.html:547` 仍寫「不會上傳資料至任何伺服器」，但查詢關鍵字會送到 NVD。 |
+| 10 | 排程腳本避免重複開分頁 | 未完成。Windows 腳本用 `start "" URL`、macOS／Linux 用 `open`／`xdg-open`，每次都會再開新分頁。 |
+
+### 10.4 P3 核對（8 項，全部未完成）
+
+| # | 待辦 | 核對結果 |
+|---:|---|---|
+| 1 | 拆分 IIFE、導入 Vite | 未完成。仍是 `index.html` 內單一大型 IIFE，沒有 `src/` 或建置設定。 |
+| 2 | `package.json`、ESLint、Prettier、Playwright、axe-core | 未完成。專案根目錄沒有 `package.json`、測試或 lint 設定。 |
+| 3 | `README.md`、`.gitignore`、授權 | 未完成。目前只有 `index.html`、`radar.css`、`manus-routes.json`、`TODO.md`、`REPORT.md`。 |
+| 4 | LocalStorage `schemaVersion` 與 migration | 部分。匯出的設定／分頁檔有 `schemaVersion: 1`，但 LocalStorage state 與 `loadState()` 沒有版本或 migration。 |
+| 5 | CPE／版本範圍、KEV、EPSS、CVSS vector、CWE | 未完成。程式仍只存 severity／score／description／references，沒有 CPE、KEV、EPSS、vector 或 CWE。 |
+| 6 | Service Worker 離線快取 | 未完成。沒有 Service Worker 註冊或快取策略。 |
+| 7 | 搜尋 debounce、LocalStorage 容量策略 | 未完成。搜尋 input 直接重新渲染（`index.html:1583-1588`），沒有 debounce 或容量規劃。 |
+| 8 | 新發現標記、EPSS／KEV 排序、批次已處理 | 未完成。目前只有單筆 `acknowledged` 切換，沒有新發現標記、排序或批次操作。 |
+
+### 10.5 回歸驗收結果
+
+| 項目 | 結果 | 說明 |
+|---|---|---|
+| 首次載入 | 通過 | 全新設定檔可正常顯示引導 Modal；本次 Chrome audit 0 個 JS 例外、0 個 console error。 |
+| 1440px／390px 版面 | 通過 | 兩個寬度頁面水平溢出皆為 0；390px 下表格容器 `clientWidth=368`、`scrollWidth=970`、`overflow-x:auto`。 |
+| 深／淺色主題 | 未通過 | 淺色主題嚴重度色全部變成灰藍 `rgb(82,97,120)`，intro 區塊為純白背景。 |
+| 匯入／匯出／資料夾／排程／已處理往返 | 未實測 | P1 的資料夾舊頁、排程時間、CVE 重複與備份 Key 問題仍在，建議修正後再跑完整往返測試。 |
+| NVD 實測 | 通過 | 見 9.3：`nginx`／`openssl`／`nodejs` 共 37 筆，Rejected 0；實際頁面亦成功取得 20 筆近期 `nginx` CVE。 |
+
+### 10.6 建議的下一批修正順序
+
+1. **P1 快速修正（低風險、高可見度）**：`/radar.css` 相對路徑、移除 2 個多餘 `</div>`、tabs 只切換 class 並同步 `aria-current`、淺色主題語意色。
+2. **P1 資料可靠性**：資料夾舊頁刪除、`dirHandle` 保存與權限重取、`saveState()` debounce／錯誤提示、排程與 `.ics` 時間統一。
+3. **P1 資料模型**：CVE 以 ID 唯一並保存 `keywords` 陣列、移除追蹤項目時同步清理、匯入 schema 驗證、備份排除 API Key。
+4. **P2 快修**：搜尋清除按鈕、行動版設定入口、Toast 不遮分頁、favicon／meta、隱私文案。
+5. **P2／P3 長期**：ARIA 與圖表替代、CDN 自架／SRI、IIFE 拆分、測試與 Service Worker。
+
+> 在 P1 完成前，本專案仍適合視為「可用原型」，不建議直接當成正式上線版本。

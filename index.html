@@ -4,16 +4,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CVE Radar 是本機優先的 CVE 漏洞追蹤儀表板，可依產品關鍵字查詢 NIST NVD、管理追蹤清單、標記已處理並匯出 JSON。" />
+  <meta name="application-name" content="CVE Radar" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:title" content="CVE Radar｜漏洞風險追蹤" />
+  <meta property="og:description" content="本機優先的 CVE 漏洞追蹤儀表板：關鍵字追蹤、NVD 查詢、風險統計與 JSON 備份。" />
   <title>CVE Radar｜漏洞風險追蹤</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1120'/%3E%3Cpath d='M16 5l8.5 3.8v5.7c0 5.7-3.7 9.5-8.5 11.5-4.8-2-8.5-5.8-8.5-11.5V8.8z' fill='%2391a9d5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./tailwind.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+    integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4"
+    crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"
+    integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge"
+    crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/radar.css" />
+  <link rel="stylesheet" href="./radar.css" />
   <script>try{if(localStorage.getItem('cve_radar_theme_v1')==='light')document.documentElement.classList.add('theme-light')}catch{}</script>
   <style>
     body {
@@ -52,16 +66,16 @@
       <div><div class="brand-name">CVE Radar</div><div class="brand-caption">VULNERABILITY WORKSPACE</div></div>
     </div>
     <div class="side-label">工作區</div>
-    <nav class="side-nav" aria-label="工作區導覽">
-      <button data-tab="dashboard" class="tab-btn border-cyan-400" aria-current="page"><i data-lucide="layout-dashboard"></i><span>漏洞總覽</span></button>
-      <button data-tab="watchlist" class="tab-btn"><i data-lucide="list-checks"></i><span>追蹤項目</span><span class="tab-count" id="tabWatchlistCount">0</span></button>
-      <button data-tab="schedule" class="tab-btn"><i data-lucide="calendar-clock"></i><span>排程與自動化</span></button>
-      <button data-tab="storage" class="tab-btn"><i data-lucide="database"></i><span>資料與備份</span></button>
+    <nav class="side-nav" aria-label="工作區導覽" role="tablist" aria-orientation="vertical">
+      <button id="tab-dashboard" data-tab="dashboard" class="tab-btn border-cyan-400" role="tab" aria-selected="true" aria-controls="view-dashboard" aria-current="page" tabindex="0"><i data-lucide="layout-dashboard"></i><span>漏洞總覽</span></button>
+      <button id="tab-watchlist" data-tab="watchlist" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-watchlist" aria-current="false" tabindex="-1"><i data-lucide="list-checks"></i><span>追蹤項目</span><span class="tab-count" id="tabWatchlistCount">0</span></button>
+      <button id="tab-schedule" data-tab="schedule" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-schedule" aria-current="false" tabindex="-1"><i data-lucide="calendar-clock"></i><span>排程與自動化</span></button>
+      <button id="tab-storage" data-tab="storage" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-storage" aria-current="false" tabindex="-1"><i data-lucide="database"></i><span>資料與備份</span></button>
     </nav>
     <div class="side-bottom">
       <div class="local-card"><span class="local-dot"></span><div><div class="local-title">本機儲存已啟用</div><div class="local-copy" id="sidebarStorageNote">資料保留在此瀏覽器</div></div></div>
-      <button id="btnFolderSync" class="side-action"><i data-lucide="folder-sync"></i><span id="btnFolderText">連結本機資料夾</span></button>
-      <button id="btnOpenOnboarding" class="side-action"><i data-lucide="settings-2"></i><span>設定與資料匯入</span></button>
+      <button id="btnFolderSync" class="side-action" aria-label="連結本機資料夾" title="連結本機資料夾"><i data-lucide="folder-sync"></i><span id="btnFolderText">連結本機資料夾</span></button>
+      <button id="btnOpenOnboarding" class="side-action" aria-label="設定與資料匯入" title="設定與資料匯入"><i data-lucide="settings-2"></i><span>設定與資料匯入</span></button>
       <button id="btnThemeToggle" class="side-action" aria-label="切換淺色模式"><i id="themeToggleIcon" data-lucide="sun"></i><span id="themeToggleText">淺色模式</span></button>
     </div>
   </aside>
@@ -73,8 +87,8 @@
       </div>
     </header>
   <!-- Toast Container -->
-  <div id="toastContainer"
-    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>  <!-- Update Progress Banner -->
+  <div id="toastContainer" role="status" aria-live="polite" aria-atomic="true"
+    class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:bottom-20 sm:px-0"></div>  <!-- Update Progress Banner -->
   <div id="progressBanner" class="hidden bg-cyan-950/80 border-b border-cyan-800/60 px-4 py-2.5">
     <div
       class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-cyan-200">
@@ -92,7 +106,7 @@
   <main class="workspace-main flex-1 w-full py-6 space-y-6">
 
     <!-- TAB 1: DASHBOARD -->
-    <section id="view-dashboard" class="tab-view space-y-6">
+    <section id="view-dashboard" class="tab-view space-y-6" role="tabpanel" aria-labelledby="tab-dashboard" tabindex="0">
       <div class="dashboard-intro">
         <div class="intro-copy">
           <span class="intro-eyebrow">SECURITY OPERATIONS · LOCAL</span>
@@ -113,7 +127,7 @@
         </div>
         <div class="glass-card rounded-xl p-4 stat-interactive" data-stat-filter="CRITICAL_HIGH" role="button" tabindex="0" aria-label="篩選嚴重與高危漏洞">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-            <span>高危 / 嚴重 (Critical & High)</span>
+            <span>高危 / 嚴重 (Critical &amp; High)</span>
             <i data-lucide="flame" class="w-4 h-4 text-rose-400"></i>
           </div>
           <div class="text-2xl font-bold text-rose-400" id="kpiHighCrit">0</div>
@@ -151,8 +165,15 @@
             </button>
           </div>
           <div class="relative h-56 w-full">
-            <canvas id="severityChart"></canvas>
+            <canvas id="severityChart" role="img" aria-label="CVSS 嚴重程度分佈長條圖"
+              aria-describedby="severityChartSummary"></canvas>
           </div>
+          <p id="severityChartSummary" class="sr-only" aria-live="polite"></p>
+          <table id="severityChartTable" class="sr-only">
+            <caption>CVSS 嚴重程度分佈資料</caption>
+            <thead><tr><th scope="col">嚴重度</th><th scope="col">數量</th></tr></thead>
+            <tbody id="severityChartTableBody"></tbody>
+          </table>
         </div>
 
         <div class="glass-card rounded-xl p-4 flex flex-col justify-between gap-4">
@@ -167,7 +188,7 @@
               </div>
               <div>
                 <label class="block text-xs text-slate-300 mb-1">最低警示等級</label>
-                <select id="quickSeverity"
+                <select id="quickSeverity" aria-label="新追蹤項目的最低嚴重度"
                   class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
                   <option value="ALL">全部等級 (ALL)</option>
                   <option value="CRITICAL">僅嚴重 (CRITICAL)</option>
@@ -202,7 +223,7 @@
                 class="pl-8 pr-9 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-44 sm:w-52" />
               <button id="btnClearSearch" type="button" class="search-clear" aria-label="清除搜尋" title="清除搜尋"><i data-lucide="x"></i></button>
             </div>
-            <select id="filterSeverity"
+            <select id="filterSeverity" aria-label="依嚴重度篩選"
               class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500">
               <option value="ALL">所有等級</option>
               <option value="CRITICAL_HIGH">嚴重 + 高危</option>
@@ -210,11 +231,24 @@
               <option value="HIGH">HIGH</option>
               <option value="MEDIUM">MEDIUM</option>
               <option value="LOW">LOW</option>
+              <option value="UNKNOWN">UNKNOWN</option>
             </select>
-            <select id="filterProduct"
+            <select id="filterProduct" aria-label="依追蹤項目篩選"
               class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500">
               <option value="ALL">所有追蹤項目</option>
             </select>
+            <select id="filterSort" aria-label="排序方式"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500">
+              <option value="published">最新發布</option>
+              <option value="severity">嚴重度</option>
+              <option value="epss">EPSS 最高</option>
+              <option value="kev">KEV 優先</option>
+            </select>
+            <button id="btnBatchAck" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 border border-slate-700 transition"
+              title="將目前篩選結果全部標記為已處理">
+              <i data-lucide="check-check" class="w-3.5 h-3.5"></i> 批次已處理
+            </button>
             <button id="btnExportPageJson"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 transition"
               title="將目前這一頁的 CVE 訊息打包下載為 JSON">
@@ -258,7 +292,7 @@
     </section>
 
     <!-- TAB 2: WATCHLIST -->
-    <section id="view-watchlist" class="tab-view hidden space-y-6">
+    <section id="view-watchlist" class="tab-view hidden space-y-6" role="tabpanel" aria-labelledby="tab-watchlist" tabindex="0">
       <div class="glass-card rounded-xl p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
@@ -299,7 +333,7 @@
     </section>
 
     <!-- TAB 3: SCHEDULE -->
-    <section id="view-schedule" class="tab-view hidden space-y-6">
+    <section id="view-schedule" class="tab-view hidden space-y-6" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Schedule Wizard -->
         <div class="glass-card rounded-xl p-5 space-y-5">
@@ -363,7 +397,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div>
               <label class="block text-xs text-slate-300 mb-1">NVD API Key（選填，可提高查詢速率）</label>
-              <input id="nvdApiKey" type="password" placeholder="若無可留空"
+              <input id="nvdApiKey" type="password" autocomplete="off" placeholder="若無可留空"
                 class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div class="flex items-end">
@@ -426,7 +460,7 @@
     </section>
 
     <!-- TAB 4: LOCAL JSON & FOLDER ACCESS -->
-    <section id="view-storage" class="tab-view hidden space-y-6">
+    <section id="view-storage" class="tab-view hidden space-y-6" role="tabpanel" aria-labelledby="tab-storage" tabindex="0">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="glass-card rounded-xl p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
@@ -530,10 +564,9 @@
 
   </div>
   </div>
-  </div>
-  </div>
   <!-- First-Time Onboarding Modal -->
-  <div id="onboardingModal"
+  <div id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle"
+    aria-describedby="onboardingDesc"
     class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div
       class="glass-card rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto scrollbar-thin">
@@ -542,10 +575,10 @@
           <span
             class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1.5">歡迎使用
             · 首次初始化設定</span>
-          <h2 class="text-lg font-bold text-white">匯入您的初始 JSON 或建立追蹤清單</h2>
-          <p class="text-xs text-slate-400 mt-1">本網頁完全運行於您的瀏覽器本機端，不會上傳資料至任何伺服器。</p>
+          <h2 id="onboardingTitle" class="text-lg font-bold text-white">匯入您的初始 JSON 或建立追蹤清單</h2>
+          <p id="onboardingDesc" class="text-xs text-slate-400 mt-1">資料與設定只保存在此瀏覽器；執行偵測時，追蹤關鍵字會傳送至 NIST NVD API，其他資料不會上傳。</p>
         </div>
-        <button id="btnCloseOnboarding" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+        <button id="btnCloseOnboarding" aria-label="關閉初始設定" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -643,8 +676,8 @@
         <ul id="detailRefs" class="space-y-1 text-xs"></ul>
       </div>
       <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-        <button id="btnToggleAck"
-          class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition"></button>
+        <button id="btnToggleAck" aria-label="切換已處理狀態"
+          class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">標記為已處理</button>
         <a id="detailNvdLink" href="#" target="_blank" rel="noopener noreferrer"
           class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
           前往 NVD 官方頁面 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -658,8 +691,26 @@
       const STORAGE_KEY = 'cve_radar_state_v1';
       const THEME_KEY = 'cve_radar_theme_v1';
       const PAGE_SIZE = 8;
+      const DIR_DB_NAME = 'cve_radar_fs_v1';
+      const DIR_DB_STORE = 'handles';
+      const DIR_DB_KEY = 'cve-dir';
+      const DIR_SYNC_DEBOUNCE_MS = 500;
+      const SEVERITY_VALUES = new Set(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']);
+      const SEVERITY_RANK = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1, UNKNOWN: 0 };
+      const MIN_SEVERITY_VALUES = new Set(['ALL', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'UNKNOWN']);
+      const MAX_WATCHLIST_ITEMS = 100;
+      const MAX_CVES = 5000;
+      const MAX_KEYWORDS_PER_CVE = 20;
+      const MAX_KEYWORD_LENGTH = 100;
+      const MAX_TAG_LENGTH = 60;
+      const MAX_CVE_ID_LENGTH = 64;
+      const MAX_DESCRIPTION_LENGTH = 5000;
+      const MAX_REFERENCES_PER_CVE = 20;
+      const MAX_REFERENCE_LENGTH = 2048;
+      const STATE_SCHEMA_VERSION = 2;
 
       const DEFAULT_STATE = {
+        schemaVersion: STATE_SCHEMA_VERSION,
         initialized: false,
         watchlist: [
           { id: 'wl-1', keyword: 'nginx', tag: 'Web Server', minSeverity: 'HIGH', enabled: true },
@@ -681,6 +732,11 @@
 
       let state = loadState();
       let dirHandle = null;
+      let dirPermission = 'unknown';
+      let dirWriteTimer = null;
+      let dirWriteChain = Promise.resolve();
+      let dirDbPromise = null;
+      let dirPermissionNoticeAt = 0;
       let currentPage = 1;
       let currentDetailId = null;
       let severityChart = null;
@@ -692,12 +748,15 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return structuredClone(DEFAULT_STATE);
           const parsed = JSON.parse(raw);
+          const version = Number(parsed.schemaVersion) || 1;
           return {
             ...structuredClone(DEFAULT_STATE),
             ...parsed,
+            schemaVersion: STATE_SCHEMA_VERSION,
+            ...(version < STATE_SCHEMA_VERSION ? { migratedFromVersion: version } : {}),
             schedule: { ...DEFAULT_STATE.schedule, ...(parsed.schedule || {}) },
             watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : structuredClone(DEFAULT_STATE.watchlist),
-            cves: Array.isArray(parsed.cves) ? parsed.cves : []
+            cves: migrateCveList(parsed.cves)
           };
         } catch (e) {
           console.warn('localStorage read failed', e);
@@ -709,11 +768,475 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
-          showToast('LocalStorage 寫入失敗，請改用 JSON 匯出或資料夾同步', 'error');
+          const quota = e && (e.name === 'QuotaExceededError' || e.code === 22);
+          showToast(quota
+            ? 'LocalStorage 容量已滿：請先匯出備份，再清除舊資料或改用資料夾同步'
+            : 'LocalStorage 寫入失敗，請改用 JSON 匯出或資料夾同步', 'error');
         }
         updateJsonPreview();
-        if (dirHandle) {
-          writeAllToDirectory(false).catch(() => { });
+        if (dirHandle) scheduleDirectoryWrite();
+      }
+
+      // ---------- CVE Normalization / Import Validation ----------
+      function normalizeKeywordList(cve, strict = false, path = 'cve') {
+        let source;
+        if (Array.isArray(cve && cve.keywords)) {
+          source = cve.keywords;
+          if (strict && source.length > MAX_KEYWORDS_PER_CVE) {
+            throw new Error(`${path}.keywords 不可超過 ${MAX_KEYWORDS_PER_CVE} 個`);
+          }
+        } else if (typeof (cve && cve.matchedKeyword) === 'string') {
+          source = [cve.matchedKeyword];
+        } else {
+          source = [];
+        }
+
+        const out = [];
+        const seen = new Set();
+        source.forEach((raw, idx) => {
+          if (typeof raw !== 'string') {
+            if (strict) throw new Error(`${path}.keywords[${idx}] 必須是非空字串`);
+            return;
+          }
+          const value = raw.trim();
+          if (!value) {
+            if (strict) throw new Error(`${path}.keywords[${idx}] 必須是非空字串`);
+            return;
+          }
+          if (value.length > MAX_KEYWORD_LENGTH) {
+            if (strict) throw new Error(`${path}.keywords[${idx}] 不可超過 ${MAX_KEYWORD_LENGTH} 字元`);
+            return;
+          }
+          const key = value.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          if (out.length < MAX_KEYWORDS_PER_CVE) out.push(value);
+        });
+        return out;
+      }
+
+      function mergeKeywordLists(...lists) {
+        const out = [];
+        const seen = new Set();
+        lists.forEach(list => {
+          (Array.isArray(list) ? list : []).forEach(raw => {
+            if (typeof raw !== 'string') return;
+            const value = raw.trim();
+            if (!value) return;
+            const key = value.toLowerCase();
+            if (seen.has(key)) return;
+            seen.add(key);
+            if (out.length < MAX_KEYWORDS_PER_CVE) out.push(value);
+          });
+        });
+        return out;
+      }
+
+      function normalizeCveRecord(raw, path = 'cve', strict = false) {
+        const fail = message => {
+          if (strict) throw new Error(`${path}.${message}`);
+          return null;
+        };
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          return fail('必須是物件');
+        }
+
+        const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+        if (!id || id.length > MAX_CVE_ID_LENGTH || /\s/.test(id)) {
+          return fail(`id 必須是 1-${MAX_CVE_ID_LENGTH} 字元的非空白字串`);
+        }
+
+        let keywords;
+        try {
+          keywords = normalizeKeywordList(raw, strict, path);
+        } catch (err) {
+          if (strict) throw err;
+          keywords = [];
+        }
+        if (keywords.length === 0) {
+          return fail('keywords 必須包含至少一個非空關鍵字');
+        }
+
+        let severity = typeof raw.severity === 'string' ? raw.severity.toUpperCase() : 'UNKNOWN';
+        if (!SEVERITY_VALUES.has(severity)) {
+          if (strict) throw new Error(`${path}.severity 必須是 CRITICAL、HIGH、MEDIUM、LOW 或 UNKNOWN`);
+          severity = 'UNKNOWN';
+        }
+
+        let score = null;
+        if (raw.score !== undefined && raw.score !== null && raw.score !== '') {
+          const numericScore = Number(raw.score);
+          if (!Number.isFinite(numericScore) || numericScore < 0 || numericScore > 10) {
+            return fail('score 必須是 0-10 的數字');
+          }
+          score = numericScore;
+        }
+
+        let published = typeof raw.published === 'string' ? raw.published.trim() : '';
+        if (published && Number.isNaN(new Date(published).getTime())) {
+          return fail('published 必須是可解析的日期字串');
+        }
+
+        let description = typeof raw.description === 'string' ? raw.description.trim() : '';
+        if (description.length > MAX_DESCRIPTION_LENGTH) {
+          return fail(`description 不可超過 ${MAX_DESCRIPTION_LENGTH} 字元`);
+        }
+        if (!description) description = '無說明';
+
+        let references = [];
+        if (raw.references !== undefined) {
+          if (!Array.isArray(raw.references)) return fail('references 必須是陣列');
+          if (raw.references.length > MAX_REFERENCES_PER_CVE) {
+            return fail(`references 不可超過 ${MAX_REFERENCES_PER_CVE} 筆`);
+          }
+          const seenRefs = new Set();
+          for (let i = 0; i < raw.references.length; i++) {
+            const ref = raw.references[i];
+            if (typeof ref !== 'string' || !ref.trim()) return fail(`references[${i}] 必須是非空字串`);
+            const value = ref.trim();
+            if (value.length > MAX_REFERENCE_LENGTH) {
+              return fail(`references[${i}] 不可超過 ${MAX_REFERENCE_LENGTH} 字元`);
+            }
+            if (!seenRefs.has(value)) {
+              seenRefs.add(value);
+              references.push(value);
+            }
+          }
+        }
+
+        if (raw.acknowledged !== undefined && typeof raw.acknowledged !== 'boolean') {
+          return fail('acknowledged 必須是布林值');
+        }
+
+        const vector = typeof raw.vector === 'string' ? raw.vector.trim().slice(0, 300) : '';
+        const cwe = Array.isArray(raw.cwe)
+          ? [...new Set(raw.cwe.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))].slice(0, 10)
+          : [];
+        const cpe = Array.isArray(raw.cpe)
+          ? [...new Set(raw.cpe.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 500)))].slice(0, 10)
+          : [];
+        let epss = null;
+        if (raw.epss !== undefined && raw.epss !== null && raw.epss !== '') {
+          const numericEpss = Number(raw.epss);
+          if (Number.isFinite(numericEpss) && numericEpss >= 0 && numericEpss <= 1) epss = numericEpss;
+        }
+
+        return {
+          id,
+          keywords,
+          severity,
+          score,
+          published,
+          description,
+          references,
+          acknowledged: raw.acknowledged === true,
+          vector,
+          cwe,
+          cpe,
+          kev: raw.kev === true,
+          epss,
+          isNew: raw.isNew === true
+        };
+      }
+
+      function mergeCveRecords(a, b) {
+        const newer = String(b.published || '') >= String(a.published || '') ? b : a;
+        const older = newer === b ? a : b;
+        const severity = (SEVERITY_RANK[b.severity] || 0) > (SEVERITY_RANK[a.severity] || 0)
+          ? b.severity
+          : a.severity;
+        return {
+          ...older,
+          ...newer,
+          keywords: mergeKeywordLists(a.keywords, b.keywords),
+          severity,
+          score: Math.max(Number(a.score) || 0, Number(b.score) || 0) || null,
+          acknowledged: a.acknowledged || b.acknowledged,
+          vector: newer.vector || older.vector || '',
+          cwe: [...new Set([...(a.cwe || []), ...(b.cwe || [])])].slice(0, 10),
+          cpe: [...new Set([...(a.cpe || []), ...(b.cpe || [])])].slice(0, 10),
+          kev: a.kev === true || b.kev === true,
+          epss: Math.max(Number(a.epss) || 0, Number(b.epss) || 0) || null,
+          isNew: a.isNew === true || b.isNew === true
+        };
+      }
+
+      function mergeCveList(records) {
+        const map = new Map();
+        records.forEach(record => {
+          if (!record) return;
+          const existing = map.get(record.id);
+          map.set(record.id, existing ? mergeCveRecords(existing, record) : record);
+        });
+        return Array.from(map.values());
+      }
+
+      function migrateCveList(list) {
+        if (!Array.isArray(list)) return [];
+        return mergeCveList(list
+          .map((raw, index) => normalizeCveRecord(raw, `cves[${index}]`, false))
+          .filter(Boolean));
+      }
+
+      function normalizeWatchlistItem(raw, index) {
+        const path = `watchlist[${index}]`;
+        if (typeof raw === 'string') {
+          const keyword = raw.trim();
+          if (!keyword) throw new Error(`${path}.keyword 必須是非空字串`);
+          if (keyword.length > MAX_KEYWORD_LENGTH) throw new Error(`${path}.keyword 不可超過 ${MAX_KEYWORD_LENGTH} 字元`);
+          return { id: `wl-imp-${index}`, keyword, tag: '匯入項目', minSeverity: 'HIGH', enabled: true };
+        }
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new Error(`${path} 必須是字串或物件`);
+        }
+        const keyword = typeof raw.keyword === 'string' ? raw.keyword.trim() : '';
+        if (!keyword) throw new Error(`${path}.keyword 必須是非空字串`);
+        if (keyword.length > MAX_KEYWORD_LENGTH) throw new Error(`${path}.keyword 不可超過 ${MAX_KEYWORD_LENGTH} 字元`);
+
+        const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `wl-imp-${index}`;
+        if (id.length > MAX_CVE_ID_LENGTH) throw new Error(`${path}.id 不可超過 ${MAX_CVE_ID_LENGTH} 字元`);
+        const tag = typeof raw.tag === 'string' ? raw.tag.trim() : '';
+        if (tag.length > MAX_TAG_LENGTH) throw new Error(`${path}.tag 不可超過 ${MAX_TAG_LENGTH} 字元`);
+        const minSeverity = typeof raw.minSeverity === 'string' ? raw.minSeverity.toUpperCase() : 'HIGH';
+        if (!MIN_SEVERITY_VALUES.has(minSeverity)) {
+          throw new Error(`${path}.minSeverity 必須是 ALL、LOW、MEDIUM、HIGH、CRITICAL 或 UNKNOWN`);
+        }
+        if (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') {
+          throw new Error(`${path}.enabled 必須是布林值`);
+        }
+        return { id, keyword, tag: tag || '匯入', minSeverity, enabled: raw.enabled !== false };
+      }
+
+      function normalizeWatchlistList(list) {
+        if (!Array.isArray(list)) throw new Error('watchlist 必須是陣列');
+        if (list.length > MAX_WATCHLIST_ITEMS) throw new Error(`watchlist 不可超過 ${MAX_WATCHLIST_ITEMS} 筆`);
+        const seenKeywords = new Set();
+        const seenIds = new Set();
+        const out = [];
+        list.forEach((raw, index) => {
+          const item = normalizeWatchlistItem(raw, index);
+          const keywordKey = item.keyword.toLowerCase();
+          if (seenKeywords.has(keywordKey)) return;
+          seenKeywords.add(keywordKey);
+          let id = item.id;
+          if (seenIds.has(id)) id = `${id}-${index}`;
+          seenIds.add(id);
+          out.push({ ...item, id });
+        });
+        return out;
+      }
+
+      function normalizeImportedSchedule(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new Error('schedule 必須是物件');
+        }
+        const next = { ...state.schedule };
+        if (raw.frequency !== undefined) {
+          if (!['daily', 'weekly', 'monthly'].includes(raw.frequency)) {
+            throw new Error('schedule.frequency 必須是 daily、weekly 或 monthly');
+          }
+          next.frequency = raw.frequency;
+        }
+        if (raw.time !== undefined) {
+          if (typeof raw.time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(raw.time)) {
+            throw new Error('schedule.time 必須是 HH:mm 格式');
+          }
+          next.time = raw.time;
+        }
+        if (raw.dayOfWeek !== undefined) {
+          const value = String(raw.dayOfWeek);
+          if (!/^[0-6]$/.test(value)) throw new Error('schedule.dayOfWeek 必須是 0-6');
+          next.dayOfWeek = value;
+        }
+        if (raw.dayOfMonth !== undefined) {
+          const value = Number(raw.dayOfMonth);
+          if (!Number.isInteger(value) || value < 1 || value > 28) {
+            throw new Error('schedule.dayOfMonth 必須是 1-28');
+          }
+          next.dayOfMonth = String(value);
+        }
+        ['autoOnOpen', 'notify'].forEach(key => {
+          if (raw[key] !== undefined) {
+            if (typeof raw[key] !== 'boolean') throw new Error(`schedule.${key} 必須是布林值`);
+            next[key] = raw[key];
+          }
+        });
+        return next;
+      }
+
+      function buildImportedCves(list) {
+        if (!Array.isArray(list)) throw new Error('cves 必須是陣列');
+        if (list.length > MAX_CVES) throw new Error(`cves 不可超過 ${MAX_CVES} 筆`);
+        return mergeCveList(list.map((raw, index) => normalizeCveRecord(raw, `cves[${index}]`, true)));
+      }
+
+      // ---------- IndexedDB Directory Handle ----------
+      function openDirectoryDb() {
+        if (dirDbPromise) return dirDbPromise;
+        dirDbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('此瀏覽器不支援 IndexedDB'));
+            return;
+          }
+          const request = indexedDB.open(DIR_DB_NAME, 1);
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(DIR_DB_STORE)) db.createObjectStore(DIR_DB_STORE);
+          };
+          request.onsuccess = () => {
+            const db = request.result;
+            db.onversionchange = () => db.close();
+            resolve(db);
+          };
+          request.onerror = () => reject(request.error || new Error('IndexedDB 開啟失敗'));
+          request.onblocked = () => reject(new Error('IndexedDB 被其他分頁封鎖'));
+        }).catch(err => {
+          dirDbPromise = null;
+          throw err;
+        });
+        return dirDbPromise;
+      }
+
+      async function saveDirHandle(handle) {
+        const db = await openDirectoryDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DIR_DB_STORE, 'readwrite');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB 寫入失敗'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB 寫入中止'));
+          try {
+            tx.objectStore(DIR_DB_STORE).put(handle, DIR_DB_KEY);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function loadDirHandle() {
+        const db = await openDirectoryDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DIR_DB_STORE, 'readonly');
+          const request = tx.objectStore(DIR_DB_STORE).get(DIR_DB_KEY);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error('IndexedDB 讀取失敗'));
+        });
+      }
+
+      async function clearDirHandle() {
+        const db = await openDirectoryDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DIR_DB_STORE, 'readwrite');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB 刪除失敗'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB 刪除中止'));
+          try {
+            tx.objectStore(DIR_DB_STORE).delete(DIR_DB_KEY);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      // ---------- Directory Permission & Sync Queue ----------
+      async function queryDirPermission(handle = dirHandle) {
+        if (!handle) return 'none';
+        if (typeof handle.queryPermission !== 'function') return 'granted';
+        try {
+          return await handle.queryPermission({ mode: 'readwrite' });
+        } catch (err) {
+          console.warn('queryPermission failed', err);
+          return 'prompt';
+        }
+      }
+
+      async function ensureDirPermission(request = false, handle = dirHandle) {
+        if (!handle) {
+          dirPermission = 'none';
+          renderFolderSupport();
+          return false;
+        }
+        let permission = await queryDirPermission(handle);
+        if (permission !== 'granted' && request && typeof handle.requestPermission === 'function') {
+          try {
+            permission = await handle.requestPermission({ mode: 'readwrite' });
+          } catch (err) {
+            console.warn('requestPermission failed', err);
+            permission = 'prompt';
+          }
+        }
+        if (handle === dirHandle) {
+          dirPermission = permission;
+          renderFolderSupport();
+        }
+        return permission === 'granted';
+      }
+
+      function dirPermissionError() {
+        const err = new Error('資料夾權限不足，請點擊讀取或寫入重新授權');
+        err.code = 'DIR_PERMISSION';
+        return err;
+      }
+
+      function scheduleDirectoryWrite() {
+        if (!dirHandle) return;
+        if (dirWriteTimer) clearTimeout(dirWriteTimer);
+        dirWriteTimer = setTimeout(() => {
+          dirWriteTimer = null;
+          queueDirectoryWrite(false).catch(err => {
+            if (err.code !== 'DIR_PERMISSION') console.warn('scheduled directory write failed', err);
+          });
+        }, DIR_SYNC_DEBOUNCE_MS);
+      }
+
+      function queueDirectoryWrite(notify = false, handle = dirHandle) {
+        if (!handle) return Promise.resolve();
+        if (dirWriteTimer) {
+          clearTimeout(dirWriteTimer);
+          dirWriteTimer = null;
+        }
+        const targetHandle = handle;
+        const run = async () => {
+          if (!(await ensureDirPermission(false, targetHandle))) throw dirPermissionError();
+          await writeAllToDirectory(notify, targetHandle);
+        };
+        dirWriteChain = dirWriteChain.catch(() => { }).then(run);
+        return dirWriteChain.catch(err => {
+          if (err.code === 'DIR_PERMISSION') {
+            const now = Date.now();
+            if (now - dirPermissionNoticeAt > 5000) {
+              dirPermissionNoticeAt = now;
+              showToast('資料夾需要重新授權，請點擊讀取或寫入', 'warn');
+            }
+          } else {
+            showToast('資料夾同步失敗：' + err.message, 'error');
+          }
+          throw err;
+        });
+      }
+
+      async function flushScheduledDirectoryWrite() {
+        if (dirWriteTimer) {
+          clearTimeout(dirWriteTimer);
+          dirWriteTimer = null;
+          await queueDirectoryWrite(false);
+          return;
+        }
+        await dirWriteChain.catch(() => { });
+      }
+
+      async function restoreDirHandle() {
+        try {
+          const saved = await loadDirHandle();
+          if (!saved) return;
+          dirHandle = saved;
+          dirPermission = await queryDirPermission(saved);
+          if (dirPermission === 'granted') {
+            showToast(`已恢復資料夾「${saved.name}」連結`, 'success');
+          } else {
+            showToast(`已記住資料夾「${saved.name}」，請點擊讀取或寫入重新授權`, 'warn');
+          }
+        } catch (err) {
+          console.warn('restoreDirHandle failed', err);
         }
       }
 
@@ -766,17 +1289,71 @@
         }
       }
 
-      function getNextRunDate() {
-        if (!state.lastSyncAt) return null;
-        const last = new Date(state.lastSyncAt);
-        const days = state.schedule.frequency === 'daily' ? 1 : state.schedule.frequency === 'weekly' ? 7 : 30;
-        return new Date(last.getTime() + days * 86400000);
+      function pad2(value) {
+        return String(value).padStart(2, '0');
+      }
+
+      function getScheduleTimeParts() {
+        const match = /^(\d{1,2}):(\d{2})$/.exec(String(state.schedule.time || '09:00'));
+        let hours = match ? Number(match[1]) : 9;
+        let minutes = match ? Number(match[2]) : 0;
+        if (!Number.isInteger(hours) || hours < 0 || hours > 23) hours = 9;
+        if (!Number.isInteger(minutes) || minutes < 0 || minutes > 59) minutes = 0;
+        return { hours, minutes };
+      }
+
+      function getWeeklyDayIndex() {
+        const raw = state.schedule.dayOfWeek;
+        const day = raw === undefined || raw === null || raw === '' ? 1 : Number(raw);
+        return Number.isInteger(day) && day >= 0 && day <= 6 ? day : 1;
+      }
+
+      function getMonthlyDayNumber() {
+        const raw = state.schedule.dayOfMonth;
+        const day = raw === undefined || raw === null || raw === '' ? 1 : Number(raw);
+        return Number.isInteger(day) && day >= 1 && day <= 28 ? day : 1;
+      }
+
+      // 以「指定時間之後的下一個排程邊界」計算，KPI 與 isScheduleDue() 共用。
+      function getNextRunDate(from = new Date()) {
+        const base = from instanceof Date && !Number.isNaN(from.getTime()) ? new Date(from.getTime()) : new Date();
+        const { hours, minutes } = getScheduleTimeParts();
+        const candidate = new Date(base);
+        candidate.setHours(hours, minutes, 0, 0);
+
+        if (state.schedule.frequency === 'weekly') {
+          const target = getWeeklyDayIndex();
+          let delta = (target - candidate.getDay() + 7) % 7;
+          if (delta === 0 && candidate.getTime() <= base.getTime()) delta = 7;
+          candidate.setDate(candidate.getDate() + delta);
+          return candidate;
+        }
+
+        if (state.schedule.frequency === 'monthly') {
+          const target = getMonthlyDayNumber();
+          candidate.setDate(target);
+          if (candidate.getTime() <= base.getTime()) {
+            candidate.setMonth(candidate.getMonth() + 1, target);
+          }
+          return candidate;
+        }
+
+        if (candidate.getTime() <= base.getTime()) {
+          candidate.setDate(candidate.getDate() + 1);
+        }
+        return candidate;
       }
 
       function isScheduleDue() {
         if (!state.lastSyncAt) return true;
-        const next = getNextRunDate();
-        return next ? Date.now() >= next.getTime() : true;
+        const last = new Date(state.lastSyncAt);
+        if (Number.isNaN(last.getTime())) return true;
+        return getNextRunDate(last).getTime() <= Date.now();
+      }
+
+      function formatScheduleDateTime(date) {
+        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+        return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())}（週${weekdays[date.getDay()]}） ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
       }
 
       // ---------- Filtering & Pagination ----------
@@ -784,17 +1361,32 @@
         const q = document.getElementById('filterSearch').value.trim().toLowerCase();
         const sev = document.getElementById('filterSeverity').value;
         const prod = document.getElementById('filterProduct').value;
+        const sort = document.getElementById('filterSort').value;
 
-        return state.cves.filter(item => {
+        const filtered = state.cves.filter(item => {
+          const keywords = Array.isArray(item.keywords) ? item.keywords : [];
           if (sev === 'CRITICAL_HIGH' && item.severity !== 'CRITICAL' && item.severity !== 'HIGH') return false;
           if (sev !== 'ALL' && sev !== 'CRITICAL_HIGH' && item.severity !== sev) return false;
-          if (prod !== 'ALL' && item.matchedKeyword !== prod) return false;
+          if (prod !== 'ALL' && !keywords.some(k => k.toLowerCase() === prod.toLowerCase())) return false;
           if (q) {
-            const hay = `${item.id} ${item.matchedKeyword} ${item.description}`.toLowerCase();
+            const hay = `${item.id} ${keywords.join(' ')} ${item.description || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
         });
+
+        const byPublished = (a, b) => String(b.published || '').localeCompare(String(a.published || ''));
+        const byEpss = (a, b) => (Number(b.epss) || 0) - (Number(a.epss) || 0);
+        if (sort === 'severity') {
+          filtered.sort((a, b) => (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0) || byPublished(a, b));
+        } else if (sort === 'epss') {
+          filtered.sort((a, b) => byEpss(a, b) || byPublished(a, b));
+        } else if (sort === 'kev') {
+          filtered.sort((a, b) => (Number(b.kev === true) - Number(a.kev === true)) || byEpss(a, b) || byPublished(a, b));
+        } else {
+          filtered.sort(byPublished);
+        }
+        return filtered;
       }
 
       function getPagedItems(items) {
@@ -833,29 +1425,46 @@
         document.getElementById('kpiUnackCount').textContent = `尚未標記處理：${unack}`;
         document.getElementById('kpiScheduleLabel').textContent = freqLabel(state.schedule.frequency);
 
+        const scheduleDue = isScheduleDue();
         const nextDate = getNextRunDate();
-        document.getElementById('kpiNextRun').textContent = nextDate
-          ? `下次建議檢查：${nextDate.toLocaleDateString('zh-TW')} ${state.schedule.time}`
-          : '下次自動檢查：等待首次偵測';
+        document.getElementById('kpiNextRun').textContent = scheduleDue
+          ? (state.lastSyncAt ? '下次自動檢查：已到期，等待執行' : '下次自動檢查：等待首次偵測')
+          : `下次自動檢查：${formatScheduleDateTime(nextDate)}`;
         document.getElementById('kpiLastSync').textContent = formatDate(state.lastSyncAt);
+        const permissionSuffix = !dirHandle
+          ? ''
+          : dirPermission === 'granted'
+            ? ''
+            : dirPermission === 'denied'
+              ? '（權限被拒）'
+              : '（需重新授權）';
         document.getElementById('kpiStorageMode').textContent = dirHandle
-          ? `儲存模式：本機資料夾 (${dirHandle.name})`
+          ? `儲存模式：本機資料夾 (${dirHandle.name}${permissionSuffix})`
           : '儲存模式：LocalStorage';
         document.getElementById('quickWatchCount').textContent = `${state.watchlist.filter(w => w.enabled).length} 項`;
         document.getElementById('tabWatchlistCount').textContent = state.watchlist.length;
 
         document.getElementById('headerSyncStatus').textContent = dirHandle
-          ? `已連結資料夾「${dirHandle.name}」 · 自動雙向同步 JSON`
+          ? dirPermission === 'granted'
+            ? `已連結資料夾「${dirHandle.name}」 · 自動雙向同步 JSON`
+            : `已記住資料夾「${dirHandle.name}」 · 請點擊讀取或寫入重新授權`
           : '尚未連結本機資料夾 · 使用 LocalStorage 暫存';
-        document.getElementById('btnFolderText').textContent = dirHandle ? dirHandle.name : '連結本機資料夾';
+        document.getElementById('btnFolderText').textContent = dirHandle
+          ? `${dirHandle.name}${permissionSuffix}`
+          : '連結本機資料夾';
       }
 
       function renderChart() {
-        const counts = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+        const counts = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, UNKNOWN: 0 };
         state.cves.forEach(c => {
           if (counts[c.severity] !== undefined) counts[c.severity]++;
         });
-        const data = [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW];
+        const data = [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW, counts.UNKNOWN];
+        const labels = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN'];
+        const summaryEl = document.getElementById('severityChartSummary');
+        const tableBody = document.getElementById('severityChartTableBody');
+        if (summaryEl) summaryEl.textContent = `CVSS 嚴重程度分佈：${labels.map((label, i) => `${label} ${data[i]} 筆`).join('、')}。`;
+        if (tableBody) tableBody.innerHTML = labels.map((label, i) => `<tr><th scope="row">${label}</th><td>${data[i]}</td></tr>`).join('');
         const lightTheme = document.documentElement.classList.contains('theme-light');
         const axisColor = lightTheme ? '#596477' : '#c4c5cc';
         const gridColor = lightTheme ? 'rgba(57,72,94,.16)' : 'rgba(210,210,220,0.12)';
@@ -875,13 +1484,13 @@
         severityChart = new Chart(ctx, {
           type: 'bar',
           data: {
-            labels: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
+            labels: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN'],
             datasets: [{
               label: 'CVE 數量',
               data,
-              backgroundColor: ['rgba(119,151,205,.52)', 'rgba(119,151,205,.68)', 'rgba(119,151,205,.84)', '#a9c2e8'],
+              backgroundColor: ['rgba(119,151,205,.52)', 'rgba(119,151,205,.68)', 'rgba(119,151,205,.84)', '#a9c2e8', 'rgba(148,163,184,.55)'],
               borderRadius: 6,
-              barThickness: 36,
+              barThickness: 28,
               hoverBackgroundColor: '#c6d7f0'
             }]
           },
@@ -903,7 +1512,7 @@
             },
             onClick: (_event, elements) => {
               if (!elements.length) return;
-              const severity = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'][elements[0].index];
+              const severity = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN'][elements[0].index];
               applySeverityFilter(severity);
             },
             onHover: (event, elements) => { event.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
@@ -918,10 +1527,18 @@
       function renderProductFilter() {
         const select = document.getElementById('filterProduct');
         const prev = select.value;
-        const keywords = [...new Set(state.cves.map(c => c.matchedKeyword).filter(Boolean))];
+        const keywordMap = new Map();
+        state.cves.forEach(cve => {
+          (Array.isArray(cve.keywords) ? cve.keywords : []).forEach(keyword => {
+            const key = keyword.toLowerCase();
+            if (!keywordMap.has(key)) keywordMap.set(key, keyword);
+          });
+        });
+        const keywords = [...keywordMap.values()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
         select.innerHTML = '<option value="ALL">所有追蹤項目</option>' +
           keywords.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
-        if (keywords.includes(prev)) select.value = prev;
+        const prevMatch = keywords.find(k => k.toLowerCase() === String(prev).toLowerCase());
+        if (prevMatch) select.value = prevMatch;
       }
 
       function renderCveTable() {
@@ -946,14 +1563,26 @@
               <td class="py-3 px-4 font-mono text-xs font-semibold text-cyan-300 whitespace-nowrap">
                 ${escapeHtml(cve.id)}
                 ${cve.acknowledged ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">已處理</span>' : ''}
+                ${!cve.acknowledged && cve.isNew ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">NEW</span>' : ''}
+                ${cve.kev ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300" title="CISA 已知遭利用漏洞">KEV</span>' : ''}
               </td>
               <td class="py-3 px-4 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs">${escapeHtml(cve.matchedKeyword)}</span>
+                ${(() => {
+                  const keywords = Array.isArray(cve.keywords) ? cve.keywords : [];
+                  const badges = keywords.slice(0, 2)
+                    .map(k => `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs mr-1">${escapeHtml(k)}</span>`)
+                    .join('');
+                  const more = keywords.length > 2
+                    ? `<span class="px-1.5 py-0.5 rounded bg-slate-800/60 text-slate-400 text-[10px]">+${keywords.length - 2}</span>`
+                    : '';
+                  return badges + more;
+                })()}
               </td>
               <td class="py-3 px-4 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold ${severityBadgeClass(cve.severity)}">
                   ${escapeHtml(cve.severity)} ${cve.score ? `(${cve.score})` : ''}
                 </span>
+                ${cve.epss !== null && cve.epss !== undefined ? `<span class="ml-1 text-[10px] text-slate-400" title="EPSS 遭利用機率">EPSS ${(Number(cve.epss) * 100).toFixed(1)}%</span>` : ''}
               </td>
               <td class="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">${escapeHtml((cve.published || '').slice(0, 10))}</td>
               <td class="py-3 px-4 text-xs text-slate-300 max-w-md truncate">${escapeHtml(cve.description)}</td>
@@ -991,25 +1620,36 @@
               </label>
             </div>
             <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
-              <span class="text-slate-400">命中漏洞：${state.cves.filter(c => c.matchedKeyword === item.keyword).length} 筆</span>
+              <span class="text-slate-400">命中漏洞：${state.cves.filter(c => (Array.isArray(c.keywords) ? c.keywords : []).some(k => k.toLowerCase() === item.keyword.toLowerCase())).length} 筆</span>
               <button data-del-wl="${escapeHtml(item.id)}" class="text-rose-400 hover:text-rose-300 font-medium">移除</button>
             </div>
           </div>
         `).join('');
       }
 
+      let scheduleInputsPopulated = false;
+
+      function populateScheduleInputs() {
+        document.getElementById('schedTime').value = state.schedule.time || '09:00';
+        document.getElementById('schedAutoOnOpen').checked = !!state.schedule.autoOnOpen;
+        document.getElementById('schedNotify').checked = !!state.schedule.notify;
+        document.getElementById('nvdApiKey').value = state.nvdApiKey || '';
+        scheduleInputsPopulated = true;
+      }
+
+      function refreshScheduleInputs() {
+        scheduleInputsPopulated = false;
+        populateScheduleInputs();
+      }
+
       function renderScheduleUI() {
         const freq = state.schedule.frequency;
+        if (!scheduleInputsPopulated) populateScheduleInputs();
         document.querySelectorAll('.freq-card').forEach(btn => {
           const active = btn.dataset.freq === freq;
           btn.className = `freq-card p-3 rounded-xl border text-left transition ${active ? 'border-cyan-500 bg-cyan-500/15' : 'border-slate-700 bg-slate-900/70 hover:border-slate-600'
             }`;
         });
-
-        document.getElementById('schedTime').value = state.schedule.time || '09:00';
-        document.getElementById('schedAutoOnOpen').checked = !!state.schedule.autoOnOpen;
-        document.getElementById('schedNotify').checked = !!state.schedule.notify;
-        document.getElementById('nvdApiKey').value = state.nvdApiKey || '';
 
         const extraContainer = document.getElementById('schedExtraContainer');
         const extraLabel = document.getElementById('schedExtraLabel');
@@ -1035,7 +1675,8 @@
           extraSelect.value = state.schedule.dayOfMonth || '1';
         }
 
-        document.getElementById('schedSummaryBadge').textContent = `${freqLabel(freq)} · ${state.schedule.time}`;
+        const displayTime = document.getElementById('schedTime').value || state.schedule.time || '09:00';
+        document.getElementById('schedSummaryBadge').textContent = `${freqLabel(freq)} · ${displayTime}`;
       }
 
       function renderFolderSupport() {
@@ -1048,25 +1689,184 @@
           badge.textContent = '環境不支援，已啟用 JSON 下載備援';
           badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
         }
-        document.getElementById('folderNameDisplay').textContent = dirHandle ? dirHandle.name : '尚未連結';
+        const permissionSuffix = !dirHandle
+          ? ''
+          : dirPermission === 'granted'
+            ? ''
+            : dirPermission === 'denied'
+              ? '（權限被拒，請重新選擇資料夾）'
+              : '（需重新授權）';
+        document.getElementById('folderNameDisplay').textContent = dirHandle
+          ? `${dirHandle.name}${permissionSuffix}`
+          : '尚未連結';
         document.getElementById('btnSyncWriteFolder').disabled = !dirHandle;
         document.getElementById('btnSyncReadFolder').disabled = !dirHandle;
       }
 
       function updateJsonPreview() {
         const box = document.getElementById('jsonPreviewBox');
+        const estimatedBytes = new TextEncoder().encode(JSON.stringify(state)).length;
         const preview = {
           initialized: state.initialized,
           schedule: state.schedule,
           lastSyncAt: state.lastSyncAt,
           watchlistCount: state.watchlist.length,
           cveCount: state.cves.length,
+          storage: {
+            estimatedBytes,
+            note: estimatedBytes > 4500000 ? '接近 5MB 上限，請匯出備份並清理' : '容量正常'
+          },
           watchlist: state.watchlist.slice(0, 3)
         };
         box.textContent = JSON.stringify(preview, null, 2);
       }
 
       // ---------- Live CVE Fetch (NIST NVD API 2.0) ----------
+      const NVD_ENDPOINT = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
+      const NVD_LOOKBACK_DAYS = 7; // 以 lastModified 抓近 7 天新增或更新的漏洞
+      const NVD_PAGE_SIZE = 50;
+      const NVD_MAX_RESULTS_PER_KEYWORD = 20;
+      const NVD_TIMEOUT_MS = 15000;
+      const NVD_MAX_ATTEMPTS = 3;
+
+      function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      function nvdDateString(date) {
+        return date.toISOString().slice(0, 23); // NVD 格式：YYYY-MM-DDTHH:mm:ss.sss
+      }
+
+      function pickCvss(cve) {
+        const versionGroups = [
+          cve.metrics?.cvssMetricV40,
+          cve.metrics?.cvssMetricV31,
+          cve.metrics?.cvssMetricV30
+        ];
+        for (const group of versionGroups) {
+          const metric = group?.find(m => m.type === 'Primary') || group?.[0];
+          if (metric?.cvssData) {
+            return {
+              severity: String(metric.cvssData.baseSeverity || 'UNKNOWN').toUpperCase(),
+              score: metric.cvssData.baseScore ?? null,
+              vector: metric.cvssData.vectorString || ''
+            };
+          }
+        }
+        const v2 = cve.metrics?.cvssMetricV2?.find(m => m.type === 'Primary') || cve.metrics?.cvssMetricV2?.[0];
+        if (v2) {
+          return {
+            severity: String(v2.baseSeverity || v2.cvssData?.baseSeverity || 'UNKNOWN').toUpperCase(),
+            score: v2.cvssData?.baseScore ?? null,
+            vector: v2.cvssData?.vectorString || ''
+          };
+        }
+        return { severity: 'UNKNOWN', score: null, vector: '' };
+      }
+
+      function extractCpeMatches(cve) {
+        const out = [];
+        (cve.configurations || []).forEach(config => {
+          (config.nodes || []).forEach(node => {
+            (node.cpeMatch || []).forEach(match => {
+              if (!match.vulnerable || !match.criteria) return;
+              let entry = match.criteria;
+              const range = [
+                match.versionStartIncluding ? `>=${match.versionStartIncluding}` : '',
+                match.versionStartExcluding ? `>${match.versionStartExcluding}` : '',
+                match.versionEndIncluding ? `<=${match.versionEndIncluding}` : '',
+                match.versionEndExcluding ? `<${match.versionEndExcluding}` : ''
+              ].filter(Boolean).join(' ');
+              if (range) entry += ` (${range})`;
+              out.push(entry);
+            });
+          });
+        });
+        return [...new Set(out)].slice(0, 10);
+      }
+
+      function extractCweList(cve) {
+        const values = [];
+        (cve.weaknesses || []).forEach(w => {
+          (w.description || []).forEach(d => {
+            if (d.lang === 'en' && /^CWE-\d+$/.test(String(d.value || ''))) values.push(d.value);
+          });
+        });
+        return [...new Set(values)].slice(0, 10);
+      }
+
+      async function enrichCveIntel(recordMap) {
+        const ids = [...recordMap.keys()].slice(0, 200);
+        if (ids.length === 0) return;
+        try {
+          // EPSS 為 FIRST 公開 API；失敗時不影響 NVD 同步結果。
+          const resp = await fetch(`https://api.first.org/data/v1/epss?cve=${encodeURIComponent(ids.join(','))}`, {
+            signal: AbortSignal.timeout(NVD_TIMEOUT_MS)
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            (json.data || []).forEach(row => {
+              const record = recordMap.get(row.cve);
+              const value = Number(row.epss);
+              if (record && Number.isFinite(value) && value >= 0 && value <= 1) record.epss = value;
+            });
+          }
+        } catch (err) {
+          console.warn('EPSS enrichment skipped', err);
+        }
+        try {
+          // CISA KEV 目錄；CORS 或網路失敗時僅略過。
+          const resp = await fetch('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', {
+            signal: AbortSignal.timeout(NVD_TIMEOUT_MS)
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            const kevIds = new Set((json.vulnerabilities || []).map(v => v.cveID));
+            kevIds.forEach(id => {
+              const record = recordMap.get(id);
+              if (record) record.kev = true;
+            });
+          }
+        } catch (err) {
+          console.warn('KEV enrichment skipped', err);
+        }
+      }
+
+      function nvdFetchJson(url, headers) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), NVD_TIMEOUT_MS);
+        return fetch(url, { headers, signal: controller.signal })
+          .then(async resp => {
+            // NVD 對「查無結果」有時回 404，視為空結果而非連線失敗。
+            if (resp.status === 404) return { vulnerabilities: [], totalResults: 0 };
+            if (!resp.ok) {
+              const err = new Error(`HTTP ${resp.status}`);
+              err.status = resp.status;
+              err.retryAfter = Number(resp.headers.get('Retry-After')) || 0;
+              throw err;
+            }
+            return resp.json();
+          })
+          .finally(() => clearTimeout(timer));
+      }
+
+      async function fetchNvdWithRetry(url, headers, onRetry) {
+        let lastError;
+        for (let attempt = 1; attempt <= NVD_MAX_ATTEMPTS; attempt++) {
+          try {
+            return await nvdFetchJson(url, headers);
+          } catch (err) {
+            lastError = err;
+            const retriable = !err.status || err.status === 403 || err.status === 429 || err.status >= 500;
+            if (!retriable || attempt === NVD_MAX_ATTEMPTS) break;
+            const waitMs = err.retryAfter ? err.retryAfter * 1000 : Math.min(8000, 1000 * 2 ** (attempt - 1));
+            if (onRetry) onRetry(attempt, waitMs);
+            await sleep(waitMs);
+          }
+        }
+        throw lastError;
+      }
+
       async function runCveUpdate() {
         if (isUpdating) return;
         const activeWatch = state.watchlist.filter(w => w.enabled);
@@ -1086,67 +1886,96 @@
         icon.classList.add('animate-spin');
         banner.classList.remove('hidden');
 
-        const sevOrder = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1, UNKNOWN: 0 };
-        const mergedMap = new Map(state.cves.map(c => [`${c.id}__${c.matchedKeyword}`, c]));
+        const sevOrder = SEVERITY_RANK;
+        const mergedMap = new Map(state.cves.map(c => [c.id, c]));
         let newlyAdded = 0;
         let apiErrors = 0;
 
         for (let i = 0; i < activeWatch.length; i++) {
           const item = activeWatch[i];
-          pText.textContent = `(${i + 1}/${activeWatch.length}) 正在查詢 NVD API：${item.keyword}...`;
+          const keyword = String(item.keyword || '').trim();
+          if (!keyword) continue;
+
+          pText.textContent = `(${i + 1}/${activeWatch.length}) 正在查詢近 ${NVD_LOOKBACK_DAYS} 天更新資料：${keyword}...`;
           pBar.style.width = `${Math.round(((i + 0.5) / activeWatch.length) * 100)}%`;
 
           try {
-            const url = new URL('https://services.nvd.nist.gov/rest/json/cves/2.0');
-            url.searchParams.set('keywordSearch', item.keyword);
-            url.searchParams.set('resultsPerPage', '10');
+            const url = new URL(NVD_ENDPOINT);
+            // 追蹤項目若為 CPE，改用 virtualMatchString 做產品／版本範圍比對。
+            const isCpe = /^cpe:(\/|2\.3:)/i.test(keyword);
+            if (isCpe) {
+              url.searchParams.set('virtualMatchString', keyword);
+            } else {
+              url.searchParams.set('keywordSearch', keyword);
+            }
+            // 不帶日期時 NVD 預設由舊到新回傳，會抓到十幾年前的資料。
+            url.searchParams.set('lastModStartDate', nvdDateString(new Date(Date.now() - NVD_LOOKBACK_DAYS * 86400000)));
+            url.searchParams.set('lastModEndDate', nvdDateString(new Date()));
+            url.searchParams.set('resultsPerPage', String(NVD_PAGE_SIZE));
+            // 多字詞改用完整片語比對，降低「多個單字散落各處」的誤報。
+            const requestUrl = !isCpe && /\s/.test(keyword) ? `${url.toString()}&keywordExactMatch` : url.toString();
 
             const headers = {};
             if (state.nvdApiKey) headers['apiKey'] = state.nvdApiKey;
 
-            const resp = await fetch(url.toString(), { headers });
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-            const json = await resp.json();
-            const vulns = json.vulnerabilities || [];
+            const json = await fetchNvdWithRetry(requestUrl, headers, (attempt, waitMs) => {
+              pText.textContent = `(${i + 1}/${activeWatch.length}) NVD 暫時受限，${Math.round(waitMs / 1000)} 秒後重試 ${keyword}...`;
+            });
 
+            const vulns = (json.vulnerabilities || [])
+              .filter(v => v.cve && v.cve.vulnStatus !== 'Rejected')
+              .sort((a, b) => String(b.cve.published || '').localeCompare(String(a.cve.published || '')));
+
+            let kept = 0;
             for (const v of vulns) {
+              if (kept >= NVD_MAX_RESULTS_PER_KEYWORD) break;
               const c = v.cve;
-              if (!c) continue;
-              const metric31 = c.metrics?.cvssMetricV31?.[0]?.cvssData;
-              const metric30 = c.metrics?.cvssMetricV30?.[0]?.cvssData;
-              const metric2 = c.metrics?.cvssMetricV2?.[0];
-              const sev = (metric31?.baseSeverity || metric30?.baseSeverity || metric2?.baseSeverity || 'MEDIUM').toUpperCase();
-              const score = metric31?.baseScore || metric30?.baseScore || metric2?.cvssData?.baseScore || null;
 
+              const descObj = (c.descriptions || []).find(d => d.lang === 'en') || c.descriptions?.[0];
+              const description = descObj ? descObj.value : '無說明';
+              // 防禦性片語檢查：避免 API 未套用 keywordExactMatch 時仍寫入誤報。
+              if (!isCpe && /\s/.test(keyword) && !String(description).toLowerCase().includes(keyword.toLowerCase())) continue;
+
+              const { severity: sev, score, vector } = pickCvss(c);
               const minReq = sevOrder[item.minSeverity] || 0;
               if ((sevOrder[sev] || 0) < minReq) continue;
 
-              const descObj = (c.descriptions || []).find(d => d.lang === 'en') || c.descriptions?.[0];
-              const key = `${c.id}__${item.keyword}`;
-              if (!mergedMap.has(key)) newlyAdded++;
+              const existing = mergedMap.get(c.id);
+              if (!existing) newlyAdded++;
 
-              mergedMap.set(key, {
+              mergedMap.set(c.id, {
+                ...(existing || {}),
                 id: c.id,
-                matchedKeyword: item.keyword,
+                keywords: mergeKeywordLists(existing?.keywords, [keyword]),
                 severity: sev,
                 score,
+                vector: vector || existing?.vector || '',
+                cwe: [...new Set([...(existing?.cwe || []), ...extractCweList(c)])].slice(0, 10),
+                cpe: [...new Set([...(existing?.cpe || []), ...extractCpeMatches(c)])].slice(0, 10),
+                kev: existing?.kev === true,
+                epss: existing?.epss ?? null,
+                isNew: existing ? existing.isNew === true : true,
                 published: c.published,
-                description: descObj ? descObj.value : '無說明',
+                description,
                 references: (c.references || []).slice(0, 5).map(r => r.url),
-                acknowledged: mergedMap.get(key)?.acknowledged || false
+                acknowledged: existing?.acknowledged || false
               });
+              kept++;
             }
           } catch (err) {
-            console.warn('NVD fetch failed for', item.keyword, err);
+            console.warn('NVD fetch failed for', keyword, err);
             apiErrors++;
           }
 
           if (i < activeWatch.length - 1) {
-            await new Promise(r => setTimeout(r, state.nvdApiKey ? 700 : 2200));
+            // 無 API key 時 NVD 限制為 30 秒內 5 次，預留安全間隔避免 429。
+            await sleep(state.nvdApiKey ? 700 : 6500);
           }
         }
 
         pBar.style.width = '100%';
+        pText.textContent = '正在補充 EPSS／KEV 情資...';
+        await enrichCveIntel(mergedMap);
         state.cves = Array.from(mergedMap.values()).sort((a, b) => (b.published || '').localeCompare(a.published || ''));
         state.lastSyncAt = new Date().toISOString();
         state.initialized = true;
@@ -1176,7 +2005,7 @@
         const samples = [
           {
             id: 'CVE-2024-7347',
-            matchedKeyword: 'nginx',
+            keywords: ['nginx'],
             severity: 'MEDIUM',
             score: 5.5,
             published: '2024-08-14T16:15:00.000',
@@ -1186,7 +2015,7 @@
           },
           {
             id: 'CVE-2024-6387',
-            matchedKeyword: 'openssl',
+            keywords: ['openssl'],
             severity: 'HIGH',
             score: 8.1,
             published: '2024-07-01T10:15:00.000',
@@ -1196,7 +2025,7 @@
           },
           {
             id: 'CVE-2024-5535',
-            matchedKeyword: 'openssl',
+            keywords: ['openssl'],
             severity: 'CRITICAL',
             score: 9.1,
             published: '2024-06-27T14:15:00.000',
@@ -1206,7 +2035,7 @@
           },
           {
             id: 'CVE-2024-27980',
-            matchedKeyword: 'nodejs',
+            keywords: ['nodejs'],
             severity: 'HIGH',
             score: 7.8,
             published: '2024-04-04T15:15:00.000',
@@ -1215,9 +2044,12 @@
             acknowledged: false
           }
         ];
-        const map = new Map(state.cves.map(c => [`${c.id}__${c.matchedKeyword}`, c]));
-        samples.forEach(s => map.set(`${s.id}__${s.matchedKeyword}`, s));
-        state.cves = Array.from(map.values());
+        const map = new Map(state.cves.map(c => [c.id, c]));
+        samples.forEach(sample => {
+          const existing = map.get(sample.id);
+          map.set(sample.id, existing ? mergeCveRecords(existing, sample) : sample);
+        });
+        state.cves = Array.from(map.values()).sort((a, b) => String(b.published || '').localeCompare(String(a.published || '')));
         state.lastSyncAt = new Date().toISOString();
         state.initialized = true;
         saveState();
@@ -1231,11 +2063,28 @@
           showToast('目前瀏覽器或預覽環境不支援資料夾權限，請改用 JSON 匯入/匯出', 'warn');
           return;
         }
+        if (dirWriteTimer) {
+          clearTimeout(dirWriteTimer);
+          dirWriteTimer = null;
+        }
         try {
-          dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-          showToast(`已取得資料夾「${dirHandle.name}」讀寫權限`, 'success');
-          await readFromDirectoryIfExists();
-          await writeAllToDirectory(false);
+          const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          await dirWriteChain.catch(() => { });
+          dirHandle = handle;
+          dirPermission = 'granted';
+          try {
+            await saveDirHandle(handle);
+          } catch (err) {
+            console.warn('saveDirHandle failed', err);
+            showToast('已連結資料夾，但無法記住授權；重新載入後需再選擇一次', 'warn');
+          }
+          showToast(`已取得資料夾「${handle.name}」讀寫權限`, 'success');
+          const hadData = await readFromDirectoryIfExists(handle);
+          if (hadData) {
+            await flushScheduledDirectoryWrite();
+          } else {
+            await writeAllToDirectory(false, handle);
+          }
           renderAll();
         } catch (err) {
           if (err.name !== 'AbortError') {
@@ -1244,23 +2093,37 @@
         }
       }
 
-      async function writeJsonFileToDir(filename, dataObj) {
-        if (!dirHandle) return;
-        const fh = await dirHandle.getFileHandle(filename, { create: true });
+      async function writeJsonFileToDir(filename, dataObj, handle = dirHandle) {
+        if (!handle) return;
+        const fh = await handle.getFileHandle(filename, { create: true });
         const writable = await fh.createWritable();
         await writable.write(JSON.stringify(dataObj, null, 2));
         await writable.close();
       }
 
-      async function writeAllToDirectory(notify = true) {
-        if (!dirHandle) return;
+      async function removeStalePageFiles(totalPages, handle = dirHandle) {
+        if (!handle) return;
+        const staleNames = [];
+        for await (const entry of handle.values()) {
+          if (entry.kind !== 'file') continue;
+          const match = /^cve-page-(\d+)\.json$/.exec(entry.name);
+          if (match && Number(match[1]) > totalPages) staleNames.push(entry.name);
+        }
+        for (const name of staleNames) {
+          await handle.removeEntry(name);
+        }
+      }
+
+      async function writeAllToDirectory(notify = true, handle = dirHandle) {
+        if (!handle) return;
+        if (!(await ensureDirPermission(false, handle))) throw dirPermissionError();
         await writeJsonFileToDir('cve-tracker-config.json', {
           schemaVersion: 1,
           updatedAt: new Date().toISOString(),
           schedule: state.schedule,
           watchlist: state.watchlist,
           lastSyncAt: state.lastSyncAt
-        });
+        }, handle);
 
         const totalPages = Math.max(1, Math.ceil(state.cves.length / PAGE_SIZE));
         for (let p = 1; p <= totalPages; p++) {
@@ -1271,53 +2134,77 @@
             totalItems: state.cves.length,
             exportedAt: new Date().toISOString(),
             items: state.cves.slice(start, start + PAGE_SIZE)
-          });
+          }, handle);
         }
 
-        await listFolderJsonFiles();
-        if (notify) showToast(`已將設定與 ${totalPages} 頁 CVE JSON 寫入「${dirHandle.name}」`, 'success');
+        await removeStalePageFiles(totalPages, handle);
+        await listFolderJsonFiles(handle);
+        if (notify) showToast(`已將設定與 ${totalPages} 頁 CVE JSON 寫入「${handle.name}」`, 'success');
       }
 
-      async function readFromDirectoryIfExists() {
-        if (!dirHandle) return;
+      async function readFromDirectoryIfExists(handle = dirHandle) {
+        if (!handle) return false;
+        if (!(await ensureDirPermission(false, handle))) throw dirPermissionError();
         let loadedCves = [];
         let foundConfig = false;
-        for await (const entry of dirHandle.values()) {
+        let foundPages = false;
+        let configEntry = null;
+        const pageEntries = [];
+
+        for await (const entry of handle.values()) {
           if (entry.kind !== 'file' || !entry.name.endsWith('.json')) continue;
-          const file = await entry.getFile();
-          const text = await file.text();
+          if (entry.name === 'cve-tracker-config.json') {
+            configEntry = entry;
+            continue;
+          }
+          const match = /^cve-page-(\d+)\.json$/.exec(entry.name);
+          if (match) pageEntries.push({ page: Number(match[1]), entry });
+        }
+
+        if (configEntry) {
           try {
-            const parsed = JSON.parse(text);
-            if (entry.name === 'cve-tracker-config.json') {
-              foundConfig = true;
-              if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
-              if (parsed.schedule) state.schedule = { ...state.schedule, ...parsed.schedule };
-              if (parsed.lastSyncAt) state.lastSyncAt = parsed.lastSyncAt;
-            } else if (entry.name.startsWith('cve-page-') && Array.isArray(parsed.items)) {
+            const parsed = JSON.parse(await (await configEntry.getFile()).text());
+            foundConfig = true;
+            if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
+            if (parsed.schedule) state.schedule = { ...state.schedule, ...parsed.schedule };
+            if (parsed.lastSyncAt) state.lastSyncAt = parsed.lastSyncAt;
+          } catch (err) {
+            console.warn('config JSON parse failed', err);
+          }
+        }
+
+        pageEntries.sort((a, b) => a.page - b.page);
+        for (const { entry } of pageEntries) {
+          try {
+            const parsed = JSON.parse(await (await entry.getFile()).text());
+            if (Array.isArray(parsed.items)) {
+              foundPages = true;
               loadedCves = loadedCves.concat(parsed.items);
             }
-          } catch { }
+          } catch (err) {
+            console.warn(`page JSON parse failed: ${entry.name}`, err);
+          }
         }
-        if (loadedCves.length > 0) {
-          state.cves = loadedCves;
-        }
-        if (foundConfig || loadedCves.length > 0) {
+
+        if (foundPages) state.cves = loadedCves;
+        if (foundConfig || foundPages) {
           state.initialized = true;
           saveState();
           showToast('已從本機資料夾讀取既有 JSON 設定與分頁漏洞資料', 'info');
         }
-        await listFolderJsonFiles();
+        await listFolderJsonFiles(handle);
+        return foundConfig || foundPages;
       }
 
-      async function listFolderJsonFiles() {
+      async function listFolderJsonFiles(handle = dirHandle) {
         const listEl = document.getElementById('folderFilesList');
-        if (!dirHandle) {
+        if (!handle) {
           listEl.innerHTML = '';
           document.getElementById('folderFileCountDisplay').textContent = '0 個';
           return;
         }
         const names = [];
-        for await (const entry of dirHandle.values()) {
+        for await (const entry of handle.values()) {
           if (entry.kind === 'file' && entry.name.endsWith('.json')) {
             names.push(entry.name);
           }
@@ -1351,55 +2238,131 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
+            let nextWatchlist = state.watchlist;
+            let nextSchedule = state.schedule;
+            let nextCves = state.cves;
+            let hasImport = false;
+
             if (Array.isArray(parsed)) {
-              // Support simple array of strings or watchlist objects
-              state.watchlist = parsed.map((x, idx) => typeof x === 'string'
-                ? { id: `wl-imp-${idx}`, keyword: x, tag: '匯入項目', minSeverity: 'HIGH', enabled: true }
-                : { id: x.id || `wl-imp-${idx}`, keyword: x.keyword || String(x), tag: x.tag || '匯入', minSeverity: x.minSeverity || 'HIGH', enabled: x.enabled !== false }
-              );
-            } else if (typeof parsed === 'object' && parsed !== null) {
-              if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
-              if (parsed.schedule) state.schedule = { ...state.schedule, ...parsed.schedule };
-              if (Array.isArray(parsed.cves)) state.cves = parsed.cves;
-              if (Array.isArray(parsed.items)) state.cves = parsed.items;
+              // 舊格式：["nginx", { keyword: "openssl", ... }]
+              nextWatchlist = normalizeWatchlistList(parsed);
+              hasImport = true;
+            } else if (parsed && typeof parsed === 'object') {
+              const hasWatchlist = Object.prototype.hasOwnProperty.call(parsed, 'watchlist');
+              const hasSchedule = Object.prototype.hasOwnProperty.call(parsed, 'schedule');
+              const hasCves = Object.prototype.hasOwnProperty.call(parsed, 'cves');
+              const hasItems = Object.prototype.hasOwnProperty.call(parsed, 'items');
+
+              if (hasCves && !Array.isArray(parsed.cves)) throw new Error('cves 必須是陣列');
+              if (hasItems && !Array.isArray(parsed.items)) throw new Error('items 必須是陣列');
+
+              const cveSource = hasCves ? parsed.cves : (hasItems ? parsed.items : null);
+              if (!hasWatchlist && !hasSchedule && !cveSource) {
+                throw new Error('JSON 沒有可匯入的 watchlist、schedule 或 cves');
+              }
+
+              if (hasWatchlist) {
+                nextWatchlist = normalizeWatchlistList(parsed.watchlist);
+                hasImport = true;
+              }
+              if (hasSchedule) {
+                nextSchedule = normalizeImportedSchedule(parsed.schedule);
+                hasImport = true;
+              }
+              if (cveSource) {
+                nextCves = buildImportedCves(cveSource);
+                hasImport = true;
+              }
+            } else {
+              throw new Error('JSON 根層必須是物件或陣列');
             }
+
+            if (!hasImport) throw new Error('JSON 沒有可匯入的資料');
+            state.watchlist = nextWatchlist;
+            state.schedule = nextSchedule;
+            state.cves = nextCves;
             state.initialized = true;
             saveState();
             renderAll();
-            document.getElementById('onboardingModal').classList.add('hidden');
+            refreshScheduleInputs();
+            closeOnboardingModal();
             showToast('JSON 匯入成功並已寫入 LocalStorage！', 'success');
           } catch (e) {
-            showToast('JSON 格式解析失敗，請確認檔案內容是否正確', 'error');
+            const message = e instanceof SyntaxError
+              ? 'JSON 格式解析失敗，請確認檔案內容是否正確'
+              : `JSON 匯入失敗：${e.message}`;
+            showToast(message, 'error');
           }
         };
+        reader.onerror = () => showToast('讀取 JSON 檔案失敗', 'error');
         reader.readAsText(file);
       }
 
       // ---------- Event Listeners ----------
       // Tabs
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.tab;
-          document.querySelectorAll('.tab-btn').forEach(b => {
-            const active = b.dataset.tab === target;
-            b.className = `tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap flex items-center gap-1.5 ${active ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`;
-          });
-          document.querySelectorAll('.tab-view').forEach(v => {
-            v.classList.toggle('hidden', v.id !== `view-${target}`);
-          });
+      const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+      const tabViews = Array.from(document.querySelectorAll('.tab-view'));
+
+      function activateTab(target, focusTab = false) {
+        tabButtons.forEach(btn => {
+          const active = btn.dataset.tab === target;
+          btn.classList.toggle('border-cyan-400', active);
+          btn.classList.toggle('text-cyan-300', active);
+          btn.setAttribute('aria-selected', String(active));
+          btn.setAttribute('aria-current', active ? 'page' : 'false');
+          btn.tabIndex = active ? 0 : -1;
+          if (active && focusTab) btn.focus();
+        });
+        tabViews.forEach(view => {
+          const active = view.id === `view-${target}`;
+          view.classList.toggle('hidden', !active);
+          view.setAttribute('aria-hidden', String(!active));
+        });
+      }
+
+      tabButtons.forEach((btn, index) => {
+        btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+        btn.addEventListener('keydown', e => {
+          if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+          e.preventDefault();
+          let next = index;
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (index - 1 + tabButtons.length) % tabButtons.length;
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (index + 1) % tabButtons.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabButtons.length - 1;
+          activateTab(tabButtons[next].dataset.tab, true);
         });
       });
+      activateTab('dashboard');
 
       document.getElementById('btnRunUpdate').addEventListener('click', runCveUpdate);
       document.getElementById('btnLoadSampleCves').addEventListener('click', loadSampleCves);
       document.getElementById('btnFolderSync').addEventListener('click', pickLocalFolder);
       document.getElementById('btnPickFolderTab').addEventListener('click', pickLocalFolder);
       document.getElementById('btnOnboardingPickFolder').addEventListener('click', pickLocalFolder);
-      document.getElementById('btnSyncWriteFolder').addEventListener('click', () => writeAllToDirectory(true));
+      document.getElementById('btnSyncWriteFolder').addEventListener('click', async () => {
+        if (!(await ensureDirPermission(true))) {
+          showToast('資料夾權限不足，請重新選擇或授權資料夾', 'warn');
+          return;
+        }
+        try {
+          await queueDirectoryWrite(true);
+        } catch (err) {
+          console.warn('manual directory write failed', err);
+        }
+      });
       document.getElementById('btnSyncReadFolder').addEventListener('click', async () => {
-        await readFromDirectoryIfExists();
-        renderAll();
+        if (!(await ensureDirPermission(true))) {
+          showToast('資料夾權限不足，請重新選擇或授權資料夾', 'warn');
+          return;
+        }
+        try {
+          await flushScheduledDirectoryWrite();
+          await readFromDirectoryIfExists();
+          renderAll();
+        } catch (err) {
+          showToast('讀取資料夾失敗：' + err.message, 'error');
+        }
       });
 
       // Quick Add Watchlist
@@ -1458,10 +2421,28 @@
       document.getElementById('watchlistGrid').addEventListener('click', e => {
         const delId = e.target.dataset.delWl;
         if (delId) {
+          const removed = state.watchlist.find(w => w.id === delId);
           state.watchlist = state.watchlist.filter(w => w.id !== delId);
+          let removedCves = 0;
+          if (removed) {
+            const needle = removed.keyword.trim().toLowerCase();
+            const stillTracked = state.watchlist.some(w => w.keyword.trim().toLowerCase() === needle);
+            if (!stillTracked) {
+              const before = state.cves.length;
+              state.cves = state.cves
+                .map(cve => ({
+                  ...cve,
+                  keywords: (cve.keywords || []).filter(keyword => keyword.toLowerCase() !== needle)
+                }))
+                .filter(cve => cve.keywords.length > 0);
+              removedCves = before - state.cves.length;
+            }
+          }
           saveState();
           renderAll();
-          showToast('已移除追蹤項目', 'info');
+          showToast(removedCves > 0
+            ? `已移除追蹤項目，並清理 ${removedCves} 筆關聯 CVE`
+            : '已移除追蹤項目', 'info');
         }
       });
       document.getElementById('watchlistGrid').addEventListener('change', e => {
@@ -1477,6 +2458,7 @@
       // Filters & Pagination
       function applySeverityFilter(value) {
         document.getElementById('filterSearch').value = '';
+        syncSearchClear();
         document.getElementById('filterProduct').value = 'ALL';
         document.getElementById('filterSeverity').value = value;
         currentPage = 1;
@@ -1490,15 +2472,43 @@
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
         });
       });
-      ['filterSearch', 'filterSeverity', 'filterProduct'].forEach(id => {
+      function syncSearchClear() {
+        const search = document.getElementById('filterSearch');
+        document.getElementById('btnClearSearch').classList.toggle('visible', search.value.trim().length > 0);
+      }
+      let searchDebounceTimer = null;
+      ['filterSearch', 'filterSeverity', 'filterProduct', 'filterSort'].forEach(id => {
         document.getElementById(id).addEventListener('input', () => {
           currentPage = 1;
+          if (id === 'filterSearch') {
+            syncSearchClear();
+            // 搜尋輸入 debounce 200ms，避免每次按鍵都重繪表格。
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => renderCveTable(), 200);
+            return;
+          }
           renderCveTable();
         });
+      });
+      document.getElementById('btnBatchAck').addEventListener('click', () => {
+        const targets = getFilteredCves().filter(cve => !cve.acknowledged);
+        if (targets.length === 0) {
+          showToast('目前篩選結果沒有未處理的 CVE', 'info');
+          return;
+        }
+        if (!confirm(`確定要將目前篩選結果的 ${targets.length} 筆 CVE 標記為已處理嗎？`)) return;
+        targets.forEach(cve => {
+          cve.acknowledged = true;
+          cve.isNew = false;
+        });
+        saveState();
+        renderAll();
+        showToast(`已批次標記 ${targets.length} 筆 CVE 為已處理`, 'success');
       });
       document.getElementById('btnClearSearch').addEventListener('click', () => {
         const search = document.getElementById('filterSearch');
         search.value = '';
+        syncSearchClear();
         currentPage = 1;
         renderCveTable();
         search.focus();
@@ -1523,6 +2533,50 @@
         showToast(`已匯出第 ${currentPage} 頁 JSON 封包`, 'success');
       });
 
+      // Modal focus management
+      const modalFocusReturn = new WeakMap();
+
+      function getFocusable(modal) {
+        return [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+          .filter(el => !el.disabled && el.offsetParent !== null);
+      }
+
+      function openModal(modal) {
+        modalFocusReturn.set(modal, document.activeElement);
+        modal.classList.remove('hidden');
+        const first = getFocusable(modal)[0];
+        (first || modal).focus();
+      }
+
+      function closeModal(modal) {
+        modal.classList.add('hidden');
+        const target = modalFocusReturn.get(modal);
+        if (target && typeof target.focus === 'function') target.focus();
+      }
+
+      function trapFocus(event, modal) {
+        if (event.key !== 'Tab' || modal.classList.contains('hidden')) return;
+        const focusable = getFocusable(modal);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
+      function openOnboardingModal() {
+        openModal(document.getElementById('onboardingModal'));
+      }
+
+      function closeOnboardingModal() {
+        closeModal(document.getElementById('onboardingModal'));
+      }
+
       // Detail Modal
       document.getElementById('cveTableBody').addEventListener('click', e => {
         const btn = e.target.closest('.btn-detail');
@@ -1536,28 +2590,41 @@
         sevEl.textContent = item.severity;
         sevEl.className = `px-2 py-0.5 rounded text-xs font-bold ${severityBadgeClass(item.severity)}`;
         document.getElementById('detailScoreBadge').textContent = item.score ? `CVSS ${item.score}` : 'CVSS N/A';
-        document.getElementById('detailMeta').textContent = `追蹤項目：${item.matchedKeyword} · 發布日期：${formatDate(item.published)}`;
+        const intel = [
+          item.kev ? 'CISA KEV' : '',
+          item.epss !== null && item.epss !== undefined ? `EPSS ${(Number(item.epss) * 100).toFixed(1)}%` : '',
+          (item.cwe || []).join('、'),
+          item.vector || '',
+          (item.cpe || [])[0] || ''
+        ].filter(Boolean).join(' · ');
+        document.getElementById('detailMeta').textContent = `追蹤項目：${(item.keywords || []).join('、') || '未分類'} · 發布日期：${formatDate(item.published)}${intel ? ` · ${intel}` : ''}`;
         document.getElementById('detailDescription').textContent = item.description;
         document.getElementById('detailNvdLink').href = `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(item.id)}`;
         document.getElementById('detailRefs').innerHTML = (item.references || []).map(u =>
           `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline break-all">${escapeHtml(u)}</a></li>`
         ).join('') || '<li class="text-slate-500">無額外參考連結</li>';
         document.getElementById('btnToggleAck').textContent = item.acknowledged ? '取消標記已處理' : '標記為已處理';
-        document.getElementById('cveDetailModal').classList.remove('hidden');
-        document.getElementById('btnCloseDetail').focus();
+        openModal(document.getElementById('cveDetailModal'));
       });
 
       const detailModal = document.getElementById('cveDetailModal');
-      const closeDetailModal = () => detailModal.classList.add('hidden');
+      const closeDetailModal = () => closeModal(detailModal);
       document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
       detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetailModal(); });
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && !detailModal.classList.contains('hidden')) closeDetailModal();
+        if (e.key === 'Escape') {
+          if (!detailModal.classList.contains('hidden')) closeDetailModal();
+          const onboarding = document.getElementById('onboardingModal');
+          if (!onboarding.classList.contains('hidden')) closeOnboardingModal();
+        }
+        trapFocus(e, detailModal);
+        trapFocus(e, document.getElementById('onboardingModal'));
       });
       document.getElementById('btnToggleAck').addEventListener('click', () => {
         const item = state.cves.find(c => c.id === currentDetailId);
         if (item) {
           item.acknowledged = !item.acknowledged;
+          if (item.acknowledged) item.isNew = false;
           saveState();
           renderAll();
           document.getElementById('btnToggleAck').textContent = item.acknowledged ? '取消標記已處理' : '標記為已處理';
@@ -1751,20 +2818,57 @@ PY
       document.getElementById('btnStorageScanWin').addEventListener('click', downloadWinScannerBat);
       document.getElementById('btnStorageScanUnix').addEventListener('click', downloadUnixScannerSh);
 
+      function getResolvedTimeZone() {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei';
+        } catch {
+          return 'Asia/Taipei';
+        }
+      }
+
+      function formatIcsLocal(date) {
+        return `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}T${pad2(date.getHours())}${pad2(date.getMinutes())}00`;
+      }
+
+      function formatIcsUtc(date) {
+        return `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`;
+      }
+
+      function getIcsRrule() {
+        if (state.schedule.frequency === 'weekly') {
+          return `RRULE:FREQ=WEEKLY;BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][getWeeklyDayIndex()]}`;
+        }
+        if (state.schedule.frequency === 'monthly') {
+          return `RRULE:FREQ=MONTHLY;BYMONTHDAY=${getMonthlyDayNumber()}`;
+        }
+        return 'RRULE:FREQ=DAILY';
+      }
+
       document.getElementById('btnDownloadIcs').addEventListener('click', () => {
-        const rule = state.schedule.frequency === 'daily' ? 'DAILY' : state.schedule.frequency === 'weekly' ? 'WEEKLY' : 'MONTHLY';
+        const start = getNextRunDate(new Date());
+        const end = new Date(start.getTime() + 15 * 60000);
+        const timeZone = getResolvedTimeZone();
         const ics = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
           'PRODID:-//CVE Radar//Local Scheduler//ZH',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH',
+          'X-WR-CALNAME:CVE Radar 排程',
+          `X-WR-TIMEZONE:${timeZone}`,
           'BEGIN:VEVENT',
+          'UID:cve-radar-schedule@local',
+          `DTSTAMP:${formatIcsUtc(new Date())}`,
+          `DTSTART;TZID=${timeZone}:${formatIcsLocal(start)}`,
+          `DTEND;TZID=${timeZone}:${formatIcsLocal(end)}`,
+          getIcsRrule(),
           'SUMMARY:CVE Radar 定期漏洞檢查',
           'DESCRIPTION:開啟本機 CVE Radar 網頁執行自動偵測',
-          `RRULE:FREQ=${rule}`,
-          'DTSTART:20261209T090000',
-          'DTEND:20261209T091500',
+          'STATUS:CONFIRMED',
+          'TRANSP:OPAQUE',
           'END:VEVENT',
-          'END:VCALENDAR'
+          'END:VCALENDAR',
+          ''
         ].join('\r\n');
         downloadTextFile('cve-radar-reminder.ics', ics, 'text/calendar');
         showToast('已下載定期行事曆提醒 (.ics)', 'success');
@@ -1784,26 +2888,43 @@ PY
       fileInput.addEventListener('change', e => handleJsonImport(e.target.files[0]));
 
       document.getElementById('btnExportAllJson').addEventListener('click', () => {
-        downloadTextFile(`cve-radar-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2));
-        showToast('已匯出完整 JSON 備份', 'success');
+        const { nvdApiKey, ...safeState } = state;
+        const backup = {
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          ...safeState
+        };
+        downloadTextFile(`cve-radar-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(backup, null, 2));
+        showToast('已匯出完整 JSON 備份（不含 NVD API Key）', 'success');
       });
 
-      document.getElementById('btnClearAllData').addEventListener('click', () => {
+      document.getElementById('btnClearAllData').addEventListener('click', async () => {
+        if (dirWriteTimer) {
+          clearTimeout(dirWriteTimer);
+          dirWriteTimer = null;
+        }
+        await dirWriteChain.catch(() => { });
         try { localStorage.removeItem(STORAGE_KEY); } catch { }
+        try {
+          await clearDirHandle();
+        } catch (err) {
+          console.warn('clearDirHandle failed', err);
+        }
+        dirHandle = null;
+        dirPermission = 'unknown';
         state = structuredClone(DEFAULT_STATE);
         currentPage = 1;
         renderAll();
-        showToast('已清除 LocalStorage 資料', 'warn');
+        refreshScheduleInputs();
+        showToast('已清除 LocalStorage 資料與資料夾連結', 'warn');
       });
 
       // Onboarding Modal
-      document.getElementById('btnOpenOnboarding').addEventListener('click', () => {
-        document.getElementById('onboardingModal').classList.remove('hidden');
-      });
+      document.getElementById('btnOpenOnboarding').addEventListener('click', openOnboardingModal);
       document.getElementById('btnCloseOnboarding').addEventListener('click', () => {
         state.initialized = true;
         saveState();
-        document.getElementById('onboardingModal').classList.add('hidden');
+        closeOnboardingModal();
       });
       document.getElementById('onboardingFileInput').addEventListener('change', e => handleJsonImport(e.target.files[0]));
       document.getElementById('btnDownloadTemplateJson').addEventListener('click', () => {
@@ -1830,7 +2951,7 @@ PY
       document.getElementById('btnUseStarterConfig').addEventListener('click', () => {
         state.initialized = true;
         saveState();
-        document.getElementById('onboardingModal').classList.add('hidden');
+        closeOnboardingModal();
         renderAll();
         runCveUpdate();
       });
@@ -1854,12 +2975,61 @@ PY
       let savedTheme = 'dark';
       try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch { }
       applyTheme(savedTheme);
-      renderAll();
-      if (!state.initialized) {
-        document.getElementById('onboardingModal').classList.remove('hidden');
-      } else if (new URLSearchParams(window.location.search).get('autoupdate') === '1' || (state.schedule.autoOnOpen && isScheduleDue())) {
-        runCveUpdate();
+
+      function claimAutoUpdateLock() {
+        return new Promise(resolve => {
+          if (!('BroadcastChannel' in window)) return resolve(true);
+          const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `cve-${Date.now()}-${Math.random()}`;
+          const channel = new BroadcastChannel('cve-radar-instance');
+          let settled = false;
+          const settle = value => {
+            if (settled) return;
+            settled = true;
+            resolve(value);
+          };
+          channel.onmessage = event => {
+            const message = event.data || {};
+            if (message.type === 'ping' && message.id !== id) {
+              channel.postMessage({ type: 'pong', for: message.id });
+            } else if (message.type === 'pong' && message.for === id) {
+              settle(false);
+            }
+          };
+          channel.postMessage({ type: 'ping', id });
+          setTimeout(() => settle(true), 250);
+          window.addEventListener('beforeunload', () => channel.close(), { once: true });
+        });
       }
+
+      async function initApp() {
+        if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+          navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service Worker 註冊失敗', err));
+        }
+        await restoreDirHandle();
+        if (state.migratedFromVersion) {
+          const migratedFrom = state.migratedFromVersion;
+          delete state.migratedFromVersion;
+          saveState();
+          console.info(`LocalStorage state migrated from schema v${migratedFrom}`);
+        }
+        renderAll();
+        const params = new URLSearchParams(window.location.search);
+        const isAutoUpdate = params.get('autoupdate') === '1';
+        if (!state.initialized) {
+          openOnboardingModal();
+          return;
+        }
+        if (isAutoUpdate || (state.schedule.autoOnOpen && isScheduleDue())) {
+          const canAutoUpdate = await claimAutoUpdateLock();
+          if (!canAutoUpdate) {
+            showToast('偵測已在另一個分頁執行，已略過本次自動更新', 'warn');
+            if (isAutoUpdate) setTimeout(() => { try { window.close(); } catch { } }, 800);
+            return;
+          }
+          runCveUpdate();
+        }
+      }
+      initApp();
     })();
   </script>
 </body>

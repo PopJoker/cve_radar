@@ -1,0 +1,26 @@
+{
+  "name": "cve-radar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first CVE tracking dashboard",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/tailwind.css -o ./tailwind.css --watch",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "validate:html": "html-validate index.html",
+    "test": "playwright test",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.50.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "html-validate": "^10.0.0",
+    "prettier": "^3.4.0",
+    "tailwindcss": "3.4.17"
+  }
+}
