@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 
 const STORAGE_KEY = 'cve_radar_state_v1';
 
@@ -48,8 +48,9 @@ test('schemaVersion 遷移、NEW/KEV/EPSS 顯示與排序', async ({ page }) => 
   await page.addInitScript(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [STORAGE_KEY, legacy]);
   await page.goto('/');
 
-  const migrated = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).schemaVersion, STORAGE_KEY);
-  expect(migrated).toBe(2);
+  await expect
+    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).schemaVersion, STORAGE_KEY))
+    .toBe(2);
 
   const row = page.locator('#cveTableBody tr', { hasText: 'CVE-2026-5002' });
   await expect(row.locator('text=NEW')).toBeVisible();

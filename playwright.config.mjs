@@ -6,8 +6,8 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: 'http://127.0.0.1:8765',
-    channel: 'chrome',
     headless: true,
+    serviceWorkers: 'block',
     viewport: { width: 1440, height: 1000 }
   },
   webServer: {

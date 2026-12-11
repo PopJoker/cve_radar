@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 test.beforeEach(async ({ page }) => {
@@ -9,7 +9,8 @@ test('首頁載入、導覽與基本互動', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    // 測試刻意以 stub 攔截 CDN，SRI 擋下 stub 的資源錯誤不算應用程式錯誤。
+    if (msg.type() === 'error' && !/integrity|Failed to load resource/i.test(msg.text())) errors.push(msg.text());
   });
 
   await page.goto('/');

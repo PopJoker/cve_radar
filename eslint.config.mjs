@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import html from 'eslint-plugin-html';
 import globals from 'globals';
 
 export default [
@@ -6,6 +7,23 @@ export default [
     ignores: ['node_modules/**', 'tailwind.css', 'test-results/**', 'playwright-report/**']
   },
   js.configs.recommended,
+  {
+    files: ['**/*.html'],
+    plugins: { html },
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        Chart: 'readonly',
+        lucide: 'readonly'
+      }
+    },
+    rules: {
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'no-empty': ['error', { allowEmptyCatch: true }]
+    }
+  },
   {
     files: ['**/*.js', '**/*.mjs'],
     languageOptions: {
@@ -18,7 +36,7 @@ export default [
       }
     },
     rules: {
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'no-empty': ['error', { allowEmptyCatch: true }]
     }
   }

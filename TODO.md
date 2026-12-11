@@ -72,3 +72,55 @@
 - [x] 深／淺色主題：文字對比、嚴重度色、圖表與 Modal 皆正常。P3 Playwright：淺色 `rgb(180,35,24)`、圖表可見、Modal 可開關。
 - [x] 匯入／匯出、資料夾讀寫、排程設定、已處理標記可正常往返。P3 Playwright：匯入、備份（不含 API Key）、排程與已處理重載後保留；資料夾讀寫由 Batch C mock 驗證，真實 picker 仍待人工。
 - [x] NVD 實測回傳近期資料，錯誤與離線情境有明確提示。P3 實測 `nginx` 近 7 天 lastModified 共 26 筆；離線／錯誤提示由 NVD 重試與 Toast 邏輯涵蓋。
+
+---
+
+## 第三輪檢視待辦（依 `REPORT.md`，2026-12-11）
+
+> 來源：2026-12-11 程式碼檢視。本次為靜態閱讀＋`npm run lint`＋`npm run validate:html`，未執行 Playwright；詳細說明與重現路徑見 `REPORT.md`。
+> 原則：先修資料信任邊界與「壞掉卻不報錯」的路徑，再處理資料可靠性、隱私與工具鏈。完成後請勾選並註記驗證方式。
+
+### P0：安全與功能失效
+
+- [x] **資料夾匯入改走既有 normalize**：`readFromDirectoryIfExists()`（`index.html:2145-2197`）直接指派 `parsed.watchlist`（2168）、合併 `parsed.schedule`（2169）、`state.cves = loadedCves`（2189）。改用 `normalizeWatchlistList`／`normalizeImportedSchedule`／`normalizeCveRecord`，並讓 `loadState()`（758）也修復已寫入的壞資料。**2026-12-11 完成**：config 改用 `sanitizeWatchlist()`／`sanitizeSchedule()`，分頁逐筆走 `normalizeCveRecord()` 後以 `mergeCveList()` 去重，`loadState()` 同步修復；內嵌 script 語法檢查通過。
+  - 待驗證：手動放入含 `"keyword": 123`、`"score": "<img onerror=...>"`、`"published": 123` 的 `cve-page-1.json`，頁面不應崩潰、不應執行腳本。
+- [x] **CVE 表格轉義 `score`**：`renderCveTable()`（1583）的 `${cve.score ? ...}` 未經 `escapeHtml`，是上述 XSS 的實際輸出點。**2026-12-11 完成**：改為 `escapeHtml(cve.score)`。
+- [x] **references 只允許安全 scheme**：`normalizeCveRecord()`（887-905）接受任意字串，`showCveDetail()`（2603-2605）直接放進 `href`。用 `new URL()` 檢查 `http:`／`https:`（必要時 `mailto:`），不合法就顯示純文字。**2026-12-11 完成**：新增 `isSafeReferenceUrl()`，匯入驗證與詳情渲染兩層都過濾；嚴格匯入會回報欄位錯誤。
+- [x] **修正 .sh 產生器**：`downloadUnixScannerSh()`（2777）模板字串中的 `${Package}` 會被 JS 插值，點「Mac / Linux (.sh)」拋 `ReferenceError`。改用 `String.raw` 或轉義為 `\${Package}`，並補測試。**2026-12-11 完成**：改用 `String.raw` + 事後 `replace()` 還原 `${Package}`，同時保留 Python regex 的反斜線；已補 `tests/regression.spec.mjs` 下載內容測試。
+- [x] **Chart.js 不存在時降級**：`renderChart()`（1484）直接 `new Chart(...)`；CDN 失敗會讓 `renderAll()` 後續全部不執行。加 `typeof Chart === 'undefined'` 防護與替代訊息。**2026-12-11 完成**：加防護並保留 sr-only 摘要與資料表，圖表失敗不再中斷 `renderAll()`。
+
+### P1：資料遺失與錯誤行為
+
+- [x] **Service Worker 外部情資不再永久過期**：`sw.js:82-96` 對非 NVD 外部資源 cache-first，EPSS／KEV 永遠拿到第一次的快取；`DATA_CACHE` 無上限／TTL，且清除資料不會清 cache。activate（19-22）也會刪除同 origin 其他應用的 cache，應只刪自己的前綴。**2026-12-11 完成**：NVD／EPSS／KEV 改 network-first，資料快取上限 60 筆，activate 只刪 `cve-radar-*` 舊版；opaque 字型可快取，並補齊錯誤回應與 `cache.put` rejection 處理；`CACHE_VERSION` 升為 `cve-radar-v2`。
+- [x] **`runCveUpdate()` 包 try/finally**（1870-2002）：任何錯誤（例如 1983 的 `renderAll()`）都必須重設 `isUpdating`、按鈕與 spinner，否則永久卡在「更新中」。**2026-12-11 完成**：整段包 `try/catch/finally`，錯誤顯示 Toast 並在 finally 還原 UI、釋放更新鎖。
+- [x] **開發伺服器路徑檢查**：`scripts/serve.mjs:21-23` 先 `decodeURIComponent` 後只比 `startsWith(root)`；補上結尾路徑分隔符並拒絕 dotfile／非白名單路徑，避免 `%2e%2e` 與同前綴兄弟目錄。**2026-12-11 完成**：改用 `rootWithSep` 比對，並阻擋 dotfile 與 `node_modules`；ESLint 通過。
+- [x] **LocalStorage 容量策略**：`MAX_CVES=5000` × 5000 字元描述遠超 5MB；`saveState()`（767-778）容量錯誤只跳 toast，重載即遺失。加入淘汰策略、失敗時明確標示未保存，長期評估改存 IndexedDB。**2026-12-11 完成**：改為混合式儲存。`cve_radar_data_v1/kv` 的 `cves` 存 CVE 清單（150ms debounce + Promise chain 序列化），LocalStorage 只存設定（`cves: []`）；首次載入會把舊版 LocalStorage 的 CVE 自動遷移。IndexedDB 不可用時退回舊路徑（整包 LocalStorage，容量不足先縮短 >800 字描述、再移除最舊 10% CVE）。跨分頁以 `cve_radar_state_rev_v1` revision key 同步，`pagehide` 會 flush 待寫資料，「清除全部資料」同時清 LocalStorage 與 IndexedDB。測試：`tests/regression.spec.mjs`「CVE 清單存於 IndexedDB…」。
+- [x] **選資料夾不可無確認覆蓋**：`pickLocalFolder()`（2061-2094）自動讀取並覆蓋目前 state；分頁資料只 concat 未去重，應走 `mergeCveList`。**2026-12-11 完成**：已有資料時先 `confirm()`，取消則不連結；分頁資料以 `mergeCveList()` 去重並限制 `MAX_CVES`。
+- [x] **資料夾 config schema 一致**：`writeAllToDirectory()`（2121）寫 `schemaVersion: 1`，應使用 `STATE_SCHEMA_VERSION`；讀取時也要驗證版本。**2026-12-11 完成**：寫入改為 `STATE_SCHEMA_VERSION`；讀取時若版本高於目前支援版本會拒絕並提示。
+- [x] **多分頁同步與自動更新鎖**：目前無 `storage` 事件同步（最後寫入者覆蓋）；`claimAutoUpdateLock()`（2979-3002）會被閒置分頁的 pong 永久擋住。改用 lease／`navigator.locks`，更新完成即釋放。**2026-12-11 完成**：改用 localStorage lease（90 秒 TTL、更新中每 30 秒續約），更新結束或 `pagehide` 即釋放；新增 `storage` 事件同步其他分頁的變更。
+
+### P2：可靠性、隱私與體驗
+
+- [x] 檔案 input 處理完清空 `value`（2888、2929），讓同一檔案可再次匯入。（2026-12-11 完成）
+- [x] `loadState()` 遇到損壞 JSON（761-764）不要無聲重置；保留原始資料並提示可下載備份。（2026-12-11 完成）
+- [x] `mergeCveRecords()` 的 `score || null`／`epss || null`（953、959）改用 `??`，避免 0 被當成不存在。（2026-12-11 完成）
+- [x] `formatDate()` 檢查 `Number.isNaN(date.getTime())`，不要顯示 `Invalid Date`。（2026-12-11 完成）
+- [x] `renderScheduleUI()`（1669、1675）不要每次 render 都重設尚未儲存的 select 值。（2026-12-11 完成）
+- [x] 兩個 modal 同時開啟時，Escape 只關閉最上層；背景補 `inert`／`aria-hidden`，焦點返回要處理元素已被 re-render 的情況。（2026-12-11 完成）
+- [x] `.ics`：UID 應每個排程唯一（目前固定，2860）、補 `VTIMEZONE`、長行依 RFC 5545 折行，並處理 `file://` 下的 placeholder URL。（2026-12-11 完成）
+- [x] Google Fonts 隱私：README 稱不使用追蹤服務，但字型是第三方請求；改自架／系統字型或修正文案。（2026-12-11 完成）
+- [x] NVD API Key 仍明碼存 localStorage（README 已說明）；評估 `sessionStorage` 或僅存記憶體。（2026-12-11 完成）
+- [x] CDN script 加 `defer` 與 `onerror` 降級，避免 head 同步阻塞。（2026-12-11 完成）
+- [x] `sw.js` 細節：navigation 快取檢查 `response.ok`；處理 `cache.put` rejection；無快取時不要 `respondWith(undefined)`；opaque 字型的快取行為與註解不符。（2026-12-11 完成）
+- [x] `nvdFetchJson()` 不要一律把 404 當空結果；`lastModStartDate` 補時區尾碼。（2026-12-11 完成）
+- [x] `tailwind.css` 是已提交的產物；CI 加 `git diff --exit-code tailwind.css` 或不再提交。（2026-12-11 完成）
+- [x] `package.json` 補 `engines`（Node 18+）；評估 `structuredClone`／`AbortSignal.timeout` 的瀏覽器支援。（2026-12-11 完成）
+
+### P3：工具鏈、無障礙與維護性
+
+- [x] **讓 `index.html` 內嵌 script 進入 lint**：目前 ESLint 只涵蓋 `**/*.js|mjs`（`eslint.config.mjs:10`），約 1500 行主程式完全沒檢查。可先加 `eslint-plugin-html`，長期抽成 `src/` 模組（與上方模組化為同一項）。（2026-12-11 完成）
+- [x] 測試移除外部 CDN 依賴（`tests/regression.spec.mjs:16-21` 斷言 Chart／lucide／Tailwind 載入），改用 route interception 或本地 stub。（2026-12-11 完成）
+- [x] Playwright 不要寫死 `channel: 'chrome'`；考慮全部測試都 `serviceWorkers: 'block'`（目前只有 `tests/p3.spec.mjs`）。（2026-12-11 完成）
+- [x] 修正 html-validate 的 12 個 warning：`<div>` 位於 `<button>`／`<label>`（349、350、353、354、357、358、381、389、433、442、451、592 行），內層改 `span` 或調整結構。（2026-12-11 完成）
+- [x] 無障礙：`dropZoneStorage`（2880）不可鍵盤聚焦；移除或更新死元素 `#sidebarStorageNote`（76）；`btnFolderSync` 的 aria-label（77）隨資料夾名稱更新；`progressBanner` 補 `aria-live`／`aria-busy`；檢查極窄寬度下行動版 `side-bottom` 與 brand 重疊。（2026-12-11 完成）
+- [x] 評估加入 CSP（目前沒有），作為 XSS 的第二道防線。（2026-12-11 完成）

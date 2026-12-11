@@ -10,14 +10,19 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "validate:html": "html-validate index.html",
+    "check:css": "node scripts/check-css.mjs",
     "test": "playwright test",
     "serve": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
     "@eslint/js": "^9.0.0",
     "@playwright/test": "^1.50.0",
     "eslint": "^9.0.0",
+    "eslint-plugin-html": "^8.2.1",
     "globals": "^15.0.0",
     "html-validate": "^10.0.0",
     "prettier": "^3.4.0",

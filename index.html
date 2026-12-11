@@ -8,6 +8,8 @@
   <meta name="application-name" content="CVE Radar" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#0b1120" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://services.nvd.nist.gov https://api.first.org https://www.cisa.gov; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="zh_TW" />
   <meta property="og:title" content="CVE Radar｜漏洞風險追蹤" />
@@ -16,22 +18,23 @@
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1120'/%3E%3Cpath d='M16 5l8.5 3.8v5.7c0 5.7-3.7 9.5-8.5 11.5-4.8-2-8.5-5.8-8.5-11.5V8.8z' fill='%2391a9d5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./tailwind.css" />
+  <script>
+    window.__cdnErrors = [];
+    window.addEventListener('error', (event) => {
+      if (event.target && event.target.tagName === 'SCRIPT') window.__cdnErrors.push(event.target.src);
+    }, true);
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
     integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4"
-    crossorigin="anonymous"></script>
+    crossorigin="anonymous" defer></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"
     integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge"
-    crossorigin="anonymous"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
+    crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="./radar.css" />
   <script>try{if(localStorage.getItem('cve_radar_theme_v1')==='light')document.documentElement.classList.add('theme-light')}catch{}</script>
   <style>
     body {
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', 'Noto Sans TC', 'Segoe UI', system-ui, -apple-system, 'Microsoft JhengHei', sans-serif;
       background-color: #0b1120;
       color: #e2e8f0;
     }
@@ -73,7 +76,7 @@
       <button id="tab-storage" data-tab="storage" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-storage" aria-current="false" tabindex="-1"><i data-lucide="database"></i><span>資料與備份</span></button>
     </nav>
     <div class="side-bottom">
-      <div class="local-card"><span class="local-dot"></span><div><div class="local-title">本機儲存已啟用</div><div class="local-copy" id="sidebarStorageNote">資料保留在此瀏覽器</div></div></div>
+      <div class="local-card"><span class="local-dot"></span><div><div class="local-title">本機儲存已啟用</div><div class="local-copy">資料保留在此瀏覽器</div></div></div>
       <button id="btnFolderSync" class="side-action" aria-label="連結本機資料夾" title="連結本機資料夾"><i data-lucide="folder-sync"></i><span id="btnFolderText">連結本機資料夾</span></button>
       <button id="btnOpenOnboarding" class="side-action" aria-label="設定與資料匯入" title="設定與資料匯入"><i data-lucide="settings-2"></i><span>設定與資料匯入</span></button>
       <button id="btnThemeToggle" class="side-action" aria-label="切換淺色模式"><i id="themeToggleIcon" data-lucide="sun"></i><span id="themeToggleText">淺色模式</span></button>
@@ -89,7 +92,7 @@
   <!-- Toast Container -->
   <div id="toastContainer" role="status" aria-live="polite" aria-atomic="true"
     class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:bottom-20 sm:px-0"></div>  <!-- Update Progress Banner -->
-  <div id="progressBanner" class="hidden bg-cyan-950/80 border-b border-cyan-800/60 px-4 py-2.5">
+  <div id="progressBanner" role="status" aria-live="polite" aria-busy="false" class="hidden bg-cyan-950/80 border-b border-cyan-800/60 px-4 py-2.5">
     <div
       class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-cyan-200">
       <div class="flex items-center gap-2">
@@ -346,16 +349,16 @@
             <label class="block text-xs font-medium text-slate-300">1. 選擇更新週期</label>
             <div class="grid grid-cols-3 gap-2.5">
               <button type="button" data-freq="daily" class="freq-card p-3 rounded-xl border text-left transition">
-                <div class="text-sm font-semibold text-white">每日更新</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">每 24 小時檢查</div>
+                <span class="block text-sm font-semibold text-white">每日更新</span>
+                <span class="block text-[11px] text-slate-400 mt-0.5">每 24 小時檢查</span>
               </button>
               <button type="button" data-freq="weekly" class="freq-card p-3 rounded-xl border text-left transition">
-                <div class="text-sm font-semibold text-white">每週更新</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">每 7 天定期彙整</div>
+                <span class="block text-sm font-semibold text-white">每週更新</span>
+                <span class="block text-[11px] text-slate-400 mt-0.5">每 7 天定期彙整</span>
               </button>
               <button type="button" data-freq="monthly" class="freq-card p-3 rounded-xl border text-left transition">
-                <div class="text-sm font-semibold text-white">每月更新</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">每 30 天例行盤點</div>
+                <span class="block text-sm font-semibold text-white">每月更新</span>
+                <span class="block text-[11px] text-slate-400 mt-0.5">每 30 天例行盤點</span>
               </button>
             </div>
           </div>
@@ -378,18 +381,18 @@
           <div class="space-y-2 pt-2 border-t border-slate-800">
             <label
               class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
-              <div>
-                <div class="text-xs font-medium text-white">開啟網頁時自動檢查是否到期</div>
-                <div class="text-[11px] text-slate-400">若距離上次更新已超過設定週期，立即自動偵測新 CVE</div>
-              </div>
+              <span class="block">
+                <span class="block text-xs font-medium text-white">開啟網頁時自動檢查是否到期</span>
+                <span class="block text-[11px] text-slate-400">若距離上次更新已超過設定週期，立即自動偵測新 CVE</span>
+              </span>
               <input id="schedAutoOnOpen" type="checkbox" class="w-4 h-4 accent-cyan-500" checked />
             </label>
             <label
               class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
-              <div>
-                <div class="text-xs font-medium text-white">啟用桌面通知提醒 (Notification API)</div>
-                <div class="text-[11px] text-slate-400">偵測到新的高危漏洞時發送瀏覽器通知</div>
-              </div>
+              <span class="block">
+                <span class="block text-xs font-medium text-white">啟用桌面通知提醒 (Notification API)</span>
+                <span class="block text-[11px] text-slate-400">偵測到新的高危漏洞時發送瀏覽器通知</span>
+              </span>
               <input id="schedNotify" type="checkbox" class="w-4 h-4 accent-cyan-500" />
             </label>
           </div>
@@ -430,28 +433,28 @@
           <div class="space-y-2.5">
             <button id="btnDownloadBat"
               class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition text-left">
-              <div>
-                <div class="text-sm font-medium text-white">下載 Windows 排程腳本 (.bat)</div>
-                <div class="text-[11px] text-slate-400">配合 Windows「工作排程器 (Task Scheduler)」定時開啟瀏覽器更新</div>
-              </div>
+              <span class="block">
+                <span class="block text-sm font-medium text-white">下載 Windows 排程腳本 (.bat)</span>
+                <span class="block text-[11px] text-slate-400">配合 Windows「工作排程器 (Task Scheduler)」定時開啟瀏覽器更新</span>
+              </span>
               <i data-lucide="download" class="w-4 h-4 text-cyan-400 shrink-0"></i>
             </button>
 
             <button id="btnDownloadCron"
               class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition text-left">
-              <div>
-                <div class="text-sm font-medium text-white">下載 macOS / Linux Shell 腳本 (.sh)</div>
-                <div class="text-[11px] text-slate-400">含 crontab 排程指令範例，時間到自動喚醒預設瀏覽器</div>
-              </div>
+              <span class="block">
+                <span class="block text-sm font-medium text-white">下載 macOS / Linux Shell 腳本 (.sh)</span>
+                <span class="block text-[11px] text-slate-400">含 crontab 排程指令範例，時間到自動喚醒預設瀏覽器</span>
+              </span>
               <i data-lucide="terminal" class="w-4 h-4 text-emerald-400 shrink-0"></i>
             </button>
 
             <button id="btnDownloadIcs"
               class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition text-left">
-              <div>
-                <div class="text-sm font-medium text-white">下載定期行事曆提醒 (.ics)</div>
-                <div class="text-[11px] text-slate-400">匯入 Outlook / Google Calendar / Apple 行事曆提醒執行檢查</div>
-              </div>
+              <span class="block">
+                <span class="block text-sm font-medium text-white">下載定期行事曆提醒 (.ics)</span>
+                <span class="block text-[11px] text-slate-400">匯入 Outlook / Google Calendar / Apple 行事曆提醒執行檢查</span>
+              </span>
               <i data-lucide="calendar-plus" class="w-4 h-4 text-amber-400 shrink-0"></i>
             </button>
           </div>
@@ -519,7 +522,7 @@
 
           <div
             class="border-2 border-dashed border-slate-700 hover:border-cyan-500/70 rounded-xl p-5 text-center transition cursor-pointer bg-slate-900/40"
-            id="dropZoneStorage">
+            id="dropZoneStorage" role="button" tabindex="0" aria-label="上傳 JSON 設定或漏洞檔">
             <input type="file" id="fileInputStorage" accept=".json,application/json" class="hidden" />
             <i data-lucide="upload-cloud" class="w-8 h-8 text-cyan-400 mx-auto mb-2"></i>
             <p class="text-sm font-medium text-white">點擊或拖曳上傳 JSON 設定 / 漏洞檔</p>
@@ -548,6 +551,11 @@
             <button id="btnClearAllData"
               class="py-2 px-3 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 text-xs font-medium flex items-center justify-center gap-1.5 transition">
               <i data-lucide="trash-2" class="w-4 h-4"></i> 清除 LocalStorage
+            </button>
+            <button id="btnDownloadCorruptedState"
+              style="display:none"
+              class="col-span-2 py-2 px-3 rounded-lg bg-amber-950/60 hover:bg-amber-900/70 text-amber-300 border border-amber-800/60 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-warning" class="w-4 h-4"></i> 下載損壞資料的原始備份
             </button>
           </div>
 
@@ -589,12 +597,12 @@
         <label
           class="block border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-4 text-center cursor-pointer bg-slate-900/50 transition">
           <input type="file" id="onboardingFileInput" accept=".json,application/json" class="hidden" />
-          <div class="flex flex-col items-center gap-1">
+          <span class="flex flex-col items-center gap-1">
             <i data-lucide="file-json" class="w-7 h-7 text-cyan-400"></i>
             <span class="text-sm font-medium text-white">選擇電腦中的 .json 檔案</span>
             <span class="text-[11px] text-slate-400">可為包含 <code class="text-cyan-300">watchlist</code> 或 <code
                 class="text-cyan-300">["nginx","openssl"]</code> 的 JSON</span>
-          </div>
+          </span>
         </label>
         <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
           <div class="flex items-center justify-between text-xs">
@@ -688,6 +696,10 @@
 
   <script>
     (function () {
+      // 舊瀏覽器後備：state 皆為 JSON 可序列化資料。
+      if (typeof structuredClone !== 'function') {
+        window.structuredClone = value => JSON.parse(JSON.stringify(value));
+      }
       const STORAGE_KEY = 'cve_radar_state_v1';
       const THEME_KEY = 'cve_radar_theme_v1';
       const PAGE_SIZE = 8;
@@ -695,6 +707,13 @@
       const DIR_DB_STORE = 'handles';
       const DIR_DB_KEY = 'cve-dir';
       const DIR_SYNC_DEBOUNCE_MS = 500;
+      const DATA_DB_NAME = 'cve_radar_data_v1';
+      const DATA_DB_STORE = 'kv';
+      const CVES_DB_KEY = 'cves';
+      const STATE_REV_KEY = 'cve_radar_state_rev_v1';
+      const API_KEY_SESSION_KEY = 'cve_radar_nvd_key_v1';
+      const CORRUPTED_BACKUP_KEY = 'cve_radar_corrupted_backup_v1';
+      let corruptedBackupCreated = false;
       const SEVERITY_VALUES = new Set(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']);
       const SEVERITY_RANK = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1, UNKNOWN: 0 };
       const MIN_SEVERITY_VALUES = new Set(['ALL', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'UNKNOWN']);
@@ -736,6 +755,11 @@
       let dirWriteTimer = null;
       let dirWriteChain = Promise.resolve();
       let dirDbPromise = null;
+      let dataDbPromise = null;
+      let idbAvailable = true;
+      let cvesPersistTimer = null;
+      let cvesPersistChain = Promise.resolve();
+      let cvesPersistErrorAt = 0;
       let dirPermissionNoticeAt = 0;
       let currentPage = 1;
       let currentDetailId = null;
@@ -743,6 +767,52 @@
       let isUpdating = false;
 
       // ---------- Storage Helpers ----------
+      function sanitizeSchedule(raw) {
+        const next = { ...DEFAULT_STATE.schedule };
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return next;
+        if (['daily', 'weekly', 'monthly'].includes(raw.frequency)) next.frequency = raw.frequency;
+        if (typeof raw.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(raw.time)) next.time = raw.time;
+        if (/^[0-6]$/.test(String(raw.dayOfWeek))) next.dayOfWeek = String(raw.dayOfWeek);
+        const dayOfMonth = Number(raw.dayOfMonth);
+        if (Number.isInteger(dayOfMonth) && dayOfMonth >= 1 && dayOfMonth <= 28) next.dayOfMonth = String(dayOfMonth);
+        if (typeof raw.autoOnOpen === 'boolean') next.autoOnOpen = raw.autoOnOpen;
+        if (typeof raw.notify === 'boolean') next.notify = raw.notify;
+        return next;
+      }
+
+      function sanitizeWatchlist(list) {
+        if (!Array.isArray(list)) return structuredClone(DEFAULT_STATE.watchlist);
+        const out = [];
+        const seenKeywords = new Set();
+        const seenIds = new Set();
+        list.slice(0, MAX_WATCHLIST_ITEMS).forEach((raw, index) => {
+          try {
+            const item = normalizeWatchlistItem(raw, index);
+            const keywordKey = item.keyword.toLowerCase();
+            if (seenKeywords.has(keywordKey)) return;
+            seenKeywords.add(keywordKey);
+            let id = item.id;
+            if (seenIds.has(id)) id = `${id}-${index}`;
+            seenIds.add(id);
+            out.push({ ...item, id });
+          } catch {
+            // 略過單筆損壞資料，不讓整個頁面失效。
+          }
+        });
+        return out;
+      }
+
+      function readSessionApiKey() {
+        try { return sessionStorage.getItem(API_KEY_SESSION_KEY) || ''; } catch { return ''; }
+      }
+
+      function writeSessionApiKey(key) {
+        try {
+          if (key) sessionStorage.setItem(API_KEY_SESSION_KEY, key);
+          else sessionStorage.removeItem(API_KEY_SESSION_KEY);
+        } catch { }
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -754,28 +824,210 @@
             ...parsed,
             schemaVersion: STATE_SCHEMA_VERSION,
             ...(version < STATE_SCHEMA_VERSION ? { migratedFromVersion: version } : {}),
-            schedule: { ...DEFAULT_STATE.schedule, ...(parsed.schedule || {}) },
-            watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : structuredClone(DEFAULT_STATE.watchlist),
+            schedule: sanitizeSchedule(parsed.schedule),
+            watchlist: sanitizeWatchlist(parsed.watchlist),
+            nvdApiKey: readSessionApiKey() || (typeof parsed.nvdApiKey === 'string' ? parsed.nvdApiKey : ''),
             cves: migrateCveList(parsed.cves)
           };
         } catch (e) {
           console.warn('localStorage read failed', e);
+          // 保留原始內容到獨立 key，避免後續寫入覆蓋後無法救援。
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw && !localStorage.getItem(CORRUPTED_BACKUP_KEY)) {
+              localStorage.setItem(CORRUPTED_BACKUP_KEY, raw);
+              corruptedBackupCreated = true;
+            }
+          } catch { }
           return structuredClone(DEFAULT_STATE);
         }
       }
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          const quota = e && (e.name === 'QuotaExceededError' || e.code === 22);
-          showToast(quota
-            ? 'LocalStorage 容量已滿：請先匯出備份，再清除舊資料或改用資料夾同步'
-            : 'LocalStorage 寫入失敗，請改用 JSON 匯出或資料夾同步', 'error');
+      function pruneStateForStorage() {
+        const hasLongDescription = state.cves.some(c => typeof c.description === 'string' && c.description.length > 800);
+        if (hasLongDescription) {
+          state.cves.forEach(c => {
+            if (typeof c.description === 'string' && c.description.length > 800) {
+              c.description = `${c.description.slice(0, 800)}…`;
+            }
+          });
+          return '已縮短過長描述';
         }
+        if (state.cves.length > 0) {
+          const oldest = [...state.cves]
+            .sort((a, b) => String(a.published || '').localeCompare(String(b.published || '')))
+            .slice(0, Math.max(1, Math.ceil(state.cves.length * 0.1)));
+          const removeIds = new Set(oldest.map(c => c.id));
+          state.cves = state.cves.filter(c => !removeIds.has(c.id));
+          return `已移除 ${removeIds.size} 筆最舊 CVE`;
+        }
+        return null;
+      }
+
+      // 舊版／IndexedDB 不可用時的整包 LocalStorage 儲存路徑。
+      function saveStateToLocalStorage() {
+        writeSessionApiKey(state.nvdApiKey);
+        let prunedNote = '';
+        for (;;) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, nvdApiKey: '' }));
+            break;
+          } catch (e) {
+            const quota = e && (e.name === 'QuotaExceededError' || e.code === 22);
+            if (!quota) {
+              showToast('LocalStorage 寫入失敗，請改用 JSON 匯出或資料夾同步', 'error');
+              break;
+            }
+            const action = pruneStateForStorage();
+            if (!action) {
+              showToast('LocalStorage 容量已滿：請先匯出備份，再清除舊資料或改用資料夾同步', 'error');
+              break;
+            }
+            prunedNote = action;
+          }
+        }
+        if (prunedNote) {
+          renderAll();
+          showToast(`LocalStorage 容量不足，已自動處理（${prunedNote}）後儲存；建議先匯出備份`, 'warn');
+        }
+      }
+
+      function saveState() {
         updateJsonPreview();
         if (dirHandle) scheduleDirectoryWrite();
+        if (!idbAvailable) {
+          saveStateToLocalStorage();
+          return;
+        }
+        // 設定放 LocalStorage（同步、容量極小），CVE 清單放 IndexedDB。
+        persistSettings();
+        scheduleCvesPersist();
       }
+
+      // ---------- IndexedDB State Storage (CVE list) ----------
+      function openDataDb() {
+        if (dataDbPromise) return dataDbPromise;
+        dataDbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('此瀏覽器不支援 IndexedDB'));
+            return;
+          }
+          const request = indexedDB.open(DATA_DB_NAME, 1);
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(DATA_DB_STORE)) db.createObjectStore(DATA_DB_STORE);
+          };
+          request.onsuccess = () => {
+            const db = request.result;
+            db.onversionchange = () => db.close();
+            resolve(db);
+          };
+          request.onerror = () => reject(request.error || new Error('IndexedDB 開啟失敗'));
+          request.onblocked = () => reject(new Error('IndexedDB 被其他分頁封鎖'));
+        }).catch(err => {
+          dataDbPromise = null;
+          throw err;
+        });
+        return dataDbPromise;
+      }
+
+      async function idbGet(key) {
+        const db = await openDataDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DATA_DB_STORE, 'readonly');
+          const request = tx.objectStore(DATA_DB_STORE).get(key);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error('IndexedDB 讀取失敗'));
+        });
+      }
+
+      async function idbSet(key, value) {
+        const db = await openDataDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DATA_DB_STORE, 'readwrite');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB 寫入失敗'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB 寫入中止'));
+          try {
+            tx.objectStore(DATA_DB_STORE).put(value, key);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function idbDelete(key) {
+        const db = await openDataDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DATA_DB_STORE, 'readwrite');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB 刪除失敗'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB 刪除中止'));
+          tx.objectStore(DATA_DB_STORE).delete(key);
+        });
+      }
+
+      // 只把設定寫回 LocalStorage；CVE 清單由 IndexedDB 負責。
+      function persistSettings(snapshot = state) {
+        // API Key 只放 sessionStorage，關閉分頁即失效，且不寫入 LocalStorage 備份。
+        writeSessionApiKey(snapshot.nvdApiKey);
+        const settings = { ...snapshot };
+        delete settings.cves;
+        delete settings.nvdApiKey;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, cves: [] }));
+        } catch (e) {
+          console.warn('LocalStorage settings write failed', e);
+        }
+      }
+
+      async function loadPersistedState() {
+        const next = loadState();
+        try {
+          const storedCves = await idbGet(CVES_DB_KEY);
+          if (Array.isArray(storedCves)) {
+            next.cves = migrateCveList(storedCves);
+          } else if (next.cves.length > 0) {
+            // 一次性遷移：舊版把 CVE 存在 LocalStorage。
+            await idbSet(CVES_DB_KEY, next.cves);
+            console.info(`已將 ${next.cves.length} 筆 CVE 從 LocalStorage 遷移至 IndexedDB`);
+          }
+          idbAvailable = true;
+          persistSettings(next);
+        } catch (err) {
+          console.warn('IndexedDB 讀取失敗，改用 LocalStorage', err);
+          idbAvailable = false;
+        }
+        return next;
+      }
+
+      function scheduleCvesPersist() {
+        clearTimeout(cvesPersistTimer);
+        cvesPersistTimer = setTimeout(() => {
+          cvesPersistTimer = null;
+          const snapshot = structuredClone(state.cves);
+          cvesPersistChain = cvesPersistChain
+            .then(() => idbSet(CVES_DB_KEY, snapshot))
+            .then(() => {
+              try { localStorage.setItem(STATE_REV_KEY, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`); } catch { }
+            })
+            .catch(err => {
+              console.warn('IndexedDB CVE write failed', err);
+              if (Date.now() - cvesPersistErrorAt > 5000) {
+                cvesPersistErrorAt = Date.now();
+                showToast('IndexedDB 寫入失敗，請匯出 JSON 備份', 'error');
+              }
+            });
+        }, 150);
+      }
+
+      function flushCvesPersist() {
+        if (!cvesPersistTimer) return;
+        clearTimeout(cvesPersistTimer);
+        cvesPersistTimer = null;
+        idbSet(CVES_DB_KEY, structuredClone(state.cves)).catch(err => console.warn('IndexedDB flush failed', err));
+      }
+      window.addEventListener('pagehide', flushCvesPersist);
 
       // ---------- CVE Normalization / Import Validation ----------
       function normalizeKeywordList(cve, strict = false, path = 'cve') {
@@ -830,6 +1082,15 @@
           });
         });
         return out;
+      }
+
+      function isSafeReferenceUrl(value) {
+        try {
+          const url = new URL(String(value));
+          return url.protocol === 'http:' || url.protocol === 'https:';
+        } catch {
+          return false;
+        }
       }
 
       function normalizeCveRecord(raw, path = 'cve', strict = false) {
@@ -897,6 +1158,10 @@
             if (value.length > MAX_REFERENCE_LENGTH) {
               return fail(`references[${i}] 不可超過 ${MAX_REFERENCE_LENGTH} 字元`);
             }
+            if (!isSafeReferenceUrl(value)) {
+              if (strict) return fail(`references[${i}] 必須是 http 或 https URL`);
+              continue;
+            }
             if (!seenRefs.has(value)) {
               seenRefs.add(value);
               references.push(value);
@@ -939,6 +1204,14 @@
         };
       }
 
+      function maxNullable(x, y) {
+        const values = [x, y]
+          .filter(v => v !== null && v !== undefined && v !== '')
+          .map(Number)
+          .filter(v => Number.isFinite(v));
+        return values.length ? Math.max(...values) : null;
+      }
+
       function mergeCveRecords(a, b) {
         const newer = String(b.published || '') >= String(a.published || '') ? b : a;
         const older = newer === b ? a : b;
@@ -950,13 +1223,13 @@
           ...newer,
           keywords: mergeKeywordLists(a.keywords, b.keywords),
           severity,
-          score: Math.max(Number(a.score) || 0, Number(b.score) || 0) || null,
+          score: maxNullable(a.score, b.score),
           acknowledged: a.acknowledged || b.acknowledged,
           vector: newer.vector || older.vector || '',
           cwe: [...new Set([...(a.cwe || []), ...(b.cwe || [])])].slice(0, 10),
           cpe: [...new Set([...(a.cpe || []), ...(b.cpe || [])])].slice(0, 10),
           kev: a.kev === true || b.kev === true,
-          epss: Math.max(Number(a.epss) || 0, Number(b.epss) || 0) || null,
+          epss: maxNullable(a.epss, b.epss),
           isNew: a.isNew === true || b.isNew === true
         };
       }
@@ -1283,6 +1556,7 @@
         if (!iso) return '尚未執行';
         try {
           const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return iso;
           return d.toLocaleString('zh-TW', { hour12: false });
         } catch {
           return iso;
@@ -1401,6 +1675,14 @@
       }
 
       // ---------- Render Functions ----------
+      function syncCorruptedBackupButton() {
+        const btn = document.getElementById('btnDownloadCorruptedState');
+        if (!btn) return;
+        let hasBackup = false;
+        try { hasBackup = !!localStorage.getItem(CORRUPTED_BACKUP_KEY); } catch { }
+        btn.style.display = hasBackup ? 'flex' : 'none';
+      }
+
       function renderAll() {
         renderKpis();
         renderChart();
@@ -1410,6 +1692,7 @@
         renderScheduleUI();
         renderFolderSupport();
         updateJsonPreview();
+        syncCorruptedBackupButton();
         if (window.lucide) window.lucide.createIcons();
       }
 
@@ -1452,6 +1735,10 @@
         document.getElementById('btnFolderText').textContent = dirHandle
           ? `${dirHandle.name}${permissionSuffix}`
           : '連結本機資料夾';
+        const folderButton = document.getElementById('btnFolderSync');
+        const folderLabel = dirHandle ? `已連結資料夾 ${dirHandle.name}，點擊重新選擇` : '連結本機資料夾';
+        folderButton.setAttribute('aria-label', folderLabel);
+        folderButton.title = folderLabel;
       }
 
       function renderChart() {
@@ -1465,6 +1752,11 @@
         const tableBody = document.getElementById('severityChartTableBody');
         if (summaryEl) summaryEl.textContent = `CVSS 嚴重程度分佈：${labels.map((label, i) => `${label} ${data[i]} 筆`).join('、')}。`;
         if (tableBody) tableBody.innerHTML = labels.map((label, i) => `<tr><th scope="row">${label}</th><td>${data[i]}</td></tr>`).join('');
+        if (typeof Chart === 'undefined') {
+          const canvas = document.getElementById('severityChart');
+          if (canvas) canvas.setAttribute('aria-label', '圖表資源未載入，請參考下方資料表');
+          return;
+        }
         const lightTheme = document.documentElement.classList.contains('theme-light');
         const axisColor = lightTheme ? '#596477' : '#c4c5cc';
         const gridColor = lightTheme ? 'rgba(57,72,94,.16)' : 'rgba(210,210,220,0.12)';
@@ -1580,7 +1872,7 @@
               </td>
               <td class="py-3 px-4 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold ${severityBadgeClass(cve.severity)}">
-                  ${escapeHtml(cve.severity)} ${cve.score ? `(${cve.score})` : ''}
+                  ${escapeHtml(cve.severity)} ${cve.score ? `(${escapeHtml(cve.score)})` : ''}
                 </span>
                 ${cve.epss !== null && cve.epss !== undefined ? `<span class="ml-1 text-[10px] text-slate-400" title="EPSS 遭利用機率">EPSS ${(Number(cve.epss) * 100).toFixed(1)}%</span>` : ''}
               </td>
@@ -1628,6 +1920,7 @@
       }
 
       let scheduleInputsPopulated = false;
+      let scheduleExtraFreq = null;
 
       function populateScheduleInputs() {
         document.getElementById('schedTime').value = state.schedule.time || '09:00';
@@ -1639,6 +1932,7 @@
 
       function refreshScheduleInputs() {
         scheduleInputsPopulated = false;
+        scheduleExtraFreq = null;
         populateScheduleInputs();
       }
 
@@ -1658,21 +1952,30 @@
         if (freq === 'daily') {
           extraContainer.classList.add('opacity-50');
           extraLabel.textContent = '週期細節（每日固定）';
-          extraSelect.innerHTML = '<option value="daily">每天執行一次</option>';
+          if (scheduleExtraFreq !== 'daily') {
+            extraSelect.innerHTML = '<option value="daily">每天執行一次</option>';
+            scheduleExtraFreq = 'daily';
+          }
           extraSelect.disabled = true;
         } else if (freq === 'weekly') {
           extraContainer.classList.remove('opacity-50');
           extraLabel.textContent = '每週執行日';
           const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
           extraSelect.disabled = false;
-          extraSelect.innerHTML = days.map((d, i) => `<option value="${i}">${d}</option>`).join('');
-          extraSelect.value = state.schedule.dayOfWeek || '1';
+          if (scheduleExtraFreq !== 'weekly') {
+            extraSelect.innerHTML = days.map((d, i) => `<option value="${i}">${d}</option>`).join('');
+            extraSelect.value = state.schedule.dayOfWeek || '1';
+            scheduleExtraFreq = 'weekly';
+          }
         } else {
           extraContainer.classList.remove('opacity-50');
           extraLabel.textContent = '每月執行日期';
           extraSelect.disabled = false;
-          extraSelect.innerHTML = Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">每月 ${i + 1} 號</option>`).join('');
-          extraSelect.value = state.schedule.dayOfMonth || '1';
+          if (scheduleExtraFreq !== 'monthly') {
+            extraSelect.innerHTML = Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">每月 ${i + 1} 號</option>`).join('');
+            extraSelect.value = state.schedule.dayOfMonth || '1';
+            scheduleExtraFreq = 'monthly';
+          }
         }
 
         const displayTime = document.getElementById('schedTime').value || state.schedule.time || '09:00';
@@ -1706,6 +2009,9 @@
       function updateJsonPreview() {
         const box = document.getElementById('jsonPreviewBox');
         const estimatedBytes = new TextEncoder().encode(JSON.stringify(state)).length;
+        const note = idbAvailable
+          ? 'CVE 清單存於 IndexedDB，LocalStorage 僅存設定'
+          : (estimatedBytes > 4500000 ? '接近 5MB 上限，請匯出備份並清理' : '容量正常');
         const preview = {
           initialized: state.initialized,
           schedule: state.schedule,
@@ -1714,7 +2020,7 @@
           cveCount: state.cves.length,
           storage: {
             estimatedBytes,
-            note: estimatedBytes > 4500000 ? '接近 5MB 上限，請匯出備份並清理' : '容量正常'
+            note
           },
           watchlist: state.watchlist.slice(0, 3)
         };
@@ -1734,7 +2040,16 @@
       }
 
       function nvdDateString(date) {
-        return date.toISOString().slice(0, 23); // NVD 格式：YYYY-MM-DDTHH:mm:ss.sss
+        return `${date.toISOString().slice(0, 23)}+00:00`; // NVD 格式需明確標示時區
+      }
+
+      function timeoutSignal(ms) {
+        if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+          return AbortSignal.timeout(ms);
+        }
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(), ms);
+        return controller.signal;
       }
 
       function pickCvss(cve) {
@@ -1801,7 +2116,7 @@
         try {
           // EPSS 為 FIRST 公開 API；失敗時不影響 NVD 同步結果。
           const resp = await fetch(`https://api.first.org/data/v1/epss?cve=${encodeURIComponent(ids.join(','))}`, {
-            signal: AbortSignal.timeout(NVD_TIMEOUT_MS)
+            signal: timeoutSignal(NVD_TIMEOUT_MS)
           });
           if (resp.ok) {
             const json = await resp.json();
@@ -1817,7 +2132,7 @@
         try {
           // CISA KEV 目錄；CORS 或網路失敗時僅略過。
           const resp = await fetch('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', {
-            signal: AbortSignal.timeout(NVD_TIMEOUT_MS)
+            signal: timeoutSignal(NVD_TIMEOUT_MS)
           });
           if (resp.ok) {
             const json = await resp.json();
@@ -1837,8 +2152,23 @@
         const timer = setTimeout(() => controller.abort(), NVD_TIMEOUT_MS);
         return fetch(url, { headers, signal: controller.signal })
           .then(async resp => {
-            // NVD 對「查無結果」有時回 404，視為空結果而非連線失敗。
-            if (resp.status === 404) return { vulnerabilities: [], totalResults: 0 };
+            // NVD 對「查無結果」有時回 404；但若回應帶錯誤訊息，代表是端點或參數錯誤。
+            if (resp.status === 404) {
+              const text = await resp.text();
+              if (text.trim()) {
+                try {
+                  const body = JSON.parse(text);
+                  if (body && (body.message || body.error)) {
+                    const err = new Error(`HTTP 404: ${body.message || body.error}`);
+                    err.status = 404;
+                    throw err;
+                  }
+                } catch (err) {
+                  if (err.status === 404) throw err;
+                }
+              }
+              return { vulnerabilities: [], totalResults: 0 };
+            }
             if (!resp.ok) {
               const err = new Error(`HTTP ${resp.status}`);
               err.status = resp.status;
@@ -1885,120 +2215,131 @@
         btn.disabled = true;
         icon.classList.add('animate-spin');
         banner.classList.remove('hidden');
+        banner.setAttribute('aria-busy', 'true');
 
-        const sevOrder = SEVERITY_RANK;
-        const mergedMap = new Map(state.cves.map(c => [c.id, c]));
-        let newlyAdded = 0;
-        let apiErrors = 0;
+        try {
+          const sevOrder = SEVERITY_RANK;
+          const mergedMap = new Map(state.cves.map(c => [c.id, c]));
+          let newlyAdded = 0;
+          let apiErrors = 0;
 
-        for (let i = 0; i < activeWatch.length; i++) {
-          const item = activeWatch[i];
-          const keyword = String(item.keyword || '').trim();
-          if (!keyword) continue;
+          for (let i = 0; i < activeWatch.length; i++) {
+            const item = activeWatch[i];
+            const keyword = String(item.keyword || '').trim();
+            if (!keyword) continue;
 
-          pText.textContent = `(${i + 1}/${activeWatch.length}) 正在查詢近 ${NVD_LOOKBACK_DAYS} 天更新資料：${keyword}...`;
-          pBar.style.width = `${Math.round(((i + 0.5) / activeWatch.length) * 100)}%`;
+            pText.textContent = `(${i + 1}/${activeWatch.length}) 正在查詢近 ${NVD_LOOKBACK_DAYS} 天更新資料：${keyword}...`;
+            pBar.style.width = `${Math.round(((i + 0.5) / activeWatch.length) * 100)}%`;
 
-          try {
-            const url = new URL(NVD_ENDPOINT);
-            // 追蹤項目若為 CPE，改用 virtualMatchString 做產品／版本範圍比對。
-            const isCpe = /^cpe:(\/|2\.3:)/i.test(keyword);
-            if (isCpe) {
-              url.searchParams.set('virtualMatchString', keyword);
-            } else {
-              url.searchParams.set('keywordSearch', keyword);
-            }
-            // 不帶日期時 NVD 預設由舊到新回傳，會抓到十幾年前的資料。
-            url.searchParams.set('lastModStartDate', nvdDateString(new Date(Date.now() - NVD_LOOKBACK_DAYS * 86400000)));
-            url.searchParams.set('lastModEndDate', nvdDateString(new Date()));
-            url.searchParams.set('resultsPerPage', String(NVD_PAGE_SIZE));
-            // 多字詞改用完整片語比對，降低「多個單字散落各處」的誤報。
-            const requestUrl = !isCpe && /\s/.test(keyword) ? `${url.toString()}&keywordExactMatch` : url.toString();
+            try {
+              const url = new URL(NVD_ENDPOINT);
+              // 追蹤項目若為 CPE，改用 virtualMatchString 做產品／版本範圍比對。
+              const isCpe = /^cpe:(\/|2\.3:)/i.test(keyword);
+              if (isCpe) {
+                url.searchParams.set('virtualMatchString', keyword);
+              } else {
+                url.searchParams.set('keywordSearch', keyword);
+              }
+              // 不帶日期時 NVD 預設由舊到新回傳，會抓到十幾年前的資料。
+              url.searchParams.set('lastModStartDate', nvdDateString(new Date(Date.now() - NVD_LOOKBACK_DAYS * 86400000)));
+              url.searchParams.set('lastModEndDate', nvdDateString(new Date()));
+              url.searchParams.set('resultsPerPage', String(NVD_PAGE_SIZE));
+              // 多字詞改用完整片語比對，降低「多個單字散落各處」的誤報。
+              const requestUrl = !isCpe && /\s/.test(keyword) ? `${url.toString()}&keywordExactMatch` : url.toString();
 
-            const headers = {};
-            if (state.nvdApiKey) headers['apiKey'] = state.nvdApiKey;
+              const headers = {};
+              if (state.nvdApiKey) headers['apiKey'] = state.nvdApiKey;
 
-            const json = await fetchNvdWithRetry(requestUrl, headers, (attempt, waitMs) => {
-              pText.textContent = `(${i + 1}/${activeWatch.length}) NVD 暫時受限，${Math.round(waitMs / 1000)} 秒後重試 ${keyword}...`;
-            });
-
-            const vulns = (json.vulnerabilities || [])
-              .filter(v => v.cve && v.cve.vulnStatus !== 'Rejected')
-              .sort((a, b) => String(b.cve.published || '').localeCompare(String(a.cve.published || '')));
-
-            let kept = 0;
-            for (const v of vulns) {
-              if (kept >= NVD_MAX_RESULTS_PER_KEYWORD) break;
-              const c = v.cve;
-
-              const descObj = (c.descriptions || []).find(d => d.lang === 'en') || c.descriptions?.[0];
-              const description = descObj ? descObj.value : '無說明';
-              // 防禦性片語檢查：避免 API 未套用 keywordExactMatch 時仍寫入誤報。
-              if (!isCpe && /\s/.test(keyword) && !String(description).toLowerCase().includes(keyword.toLowerCase())) continue;
-
-              const { severity: sev, score, vector } = pickCvss(c);
-              const minReq = sevOrder[item.minSeverity] || 0;
-              if ((sevOrder[sev] || 0) < minReq) continue;
-
-              const existing = mergedMap.get(c.id);
-              if (!existing) newlyAdded++;
-
-              mergedMap.set(c.id, {
-                ...(existing || {}),
-                id: c.id,
-                keywords: mergeKeywordLists(existing?.keywords, [keyword]),
-                severity: sev,
-                score,
-                vector: vector || existing?.vector || '',
-                cwe: [...new Set([...(existing?.cwe || []), ...extractCweList(c)])].slice(0, 10),
-                cpe: [...new Set([...(existing?.cpe || []), ...extractCpeMatches(c)])].slice(0, 10),
-                kev: existing?.kev === true,
-                epss: existing?.epss ?? null,
-                isNew: existing ? existing.isNew === true : true,
-                published: c.published,
-                description,
-                references: (c.references || []).slice(0, 5).map(r => r.url),
-                acknowledged: existing?.acknowledged || false
+              const json = await fetchNvdWithRetry(requestUrl, headers, (attempt, waitMs) => {
+                pText.textContent = `(${i + 1}/${activeWatch.length}) NVD 暫時受限，${Math.round(waitMs / 1000)} 秒後重試 ${keyword}...`;
               });
-              kept++;
+
+              const vulns = (json.vulnerabilities || [])
+                .filter(v => v.cve && v.cve.vulnStatus !== 'Rejected')
+                .sort((a, b) => String(b.cve.published || '').localeCompare(String(a.cve.published || '')));
+
+              let kept = 0;
+              for (const v of vulns) {
+                if (kept >= NVD_MAX_RESULTS_PER_KEYWORD) break;
+                const c = v.cve;
+
+                const descObj = (c.descriptions || []).find(d => d.lang === 'en') || c.descriptions?.[0];
+                const description = descObj ? descObj.value : '無說明';
+                // 防禦性片語檢查：避免 API 未套用 keywordExactMatch 時仍寫入誤報。
+                if (!isCpe && /\s/.test(keyword) && !String(description).toLowerCase().includes(keyword.toLowerCase())) continue;
+
+                const { severity: sev, score, vector } = pickCvss(c);
+                const minReq = sevOrder[item.minSeverity] || 0;
+                if ((sevOrder[sev] || 0) < minReq) continue;
+
+                const existing = mergedMap.get(c.id);
+                if (!existing) newlyAdded++;
+
+                mergedMap.set(c.id, {
+                  ...(existing || {}),
+                  id: c.id,
+                  keywords: mergeKeywordLists(existing?.keywords, [keyword]),
+                  severity: sev,
+                  score,
+                  vector: vector || existing?.vector || '',
+                  cwe: [...new Set([...(existing?.cwe || []), ...extractCweList(c)])].slice(0, 10),
+                  cpe: [...new Set([...(existing?.cpe || []), ...extractCpeMatches(c)])].slice(0, 10),
+                  kev: existing?.kev === true,
+                  epss: existing?.epss ?? null,
+                  isNew: existing ? existing.isNew === true : true,
+                  published: c.published,
+                  description,
+                  references: (c.references || []).slice(0, 5).map(r => r.url),
+                  acknowledged: existing?.acknowledged || false
+                });
+                kept++;
+              }
+            } catch (err) {
+              console.warn('NVD fetch failed for', keyword, err);
+              apiErrors++;
             }
-          } catch (err) {
-            console.warn('NVD fetch failed for', keyword, err);
-            apiErrors++;
+
+            if (i < activeWatch.length - 1) {
+              // 無 API key 時 NVD 限制為 30 秒內 5 次，預留安全間隔避免 429。
+              await sleep(state.nvdApiKey ? 700 : 6500);
+            }
           }
 
-          if (i < activeWatch.length - 1) {
-            // 無 API key 時 NVD 限制為 30 秒內 5 次，預留安全間隔避免 429。
-            await sleep(state.nvdApiKey ? 700 : 6500);
+          pBar.style.width = '100%';
+          pText.textContent = '正在補充 EPSS／KEV 情資...';
+          await enrichCveIntel(mergedMap);
+          state.cves = Array.from(mergedMap.values()).sort((a, b) => (b.published || '').localeCompare(a.published || ''));
+          state.lastSyncAt = new Date().toISOString();
+          state.initialized = true;
+          saveState();
+          renderAll();
+
+          if (apiErrors > 0 && newlyAdded === 0) {
+            showToast('連線 NVD API 受限或離線中，可點「載入離線測試漏洞」檢視效果', 'warn');
+          } else {
+            showToast(`偵測完成！新增 ${newlyAdded} 筆 CVE，共 ${state.cves.length} 筆`, 'success');
+            if (state.schedule.notify && newlyAdded > 0 && 'Notification' in window && Notification.permission === 'granted') {
+              new Notification('CVE Radar 偵測通知', { body: `發現 ${newlyAdded} 筆符合追蹤清單的新漏洞` });
+            }
           }
-        }
 
-        pBar.style.width = '100%';
-        pText.textContent = '正在補充 EPSS／KEV 情資...';
-        await enrichCveIntel(mergedMap);
-        state.cves = Array.from(mergedMap.values()).sort((a, b) => (b.published || '').localeCompare(a.published || ''));
-        state.lastSyncAt = new Date().toISOString();
-        state.initialized = true;
-        saveState();
-        renderAll();
-
-        if (apiErrors > 0 && newlyAdded === 0) {
-          showToast('連線 NVD API 受限或離線中，可點「載入離線測試漏洞」檢視效果', 'warn');
-        } else {
-          showToast(`偵測完成！新增 ${newlyAdded} 筆 CVE，共 ${state.cves.length} 筆`, 'success');
-          if (state.schedule.notify && newlyAdded > 0 && 'Notification' in window && Notification.permission === 'granted') {
-            new Notification('CVE Radar 偵測通知', { body: `發現 ${newlyAdded} 筆符合追蹤清單的新漏洞` });
-          }
-        }
-
-        setTimeout(() => {
+          setTimeout(() => {
+            banner.classList.add('hidden');
+            banner.setAttribute('aria-busy', 'false');
+            pBar.style.width = '0%';
+          }, 1200);
+        } catch (err) {
+          console.error('CVE update failed', err);
+          showToast(`CVE 更新失敗：${err && err.message ? err.message : '未知錯誤'}`, 'error');
           banner.classList.add('hidden');
+          banner.setAttribute('aria-busy', 'false');
           pBar.style.width = '0%';
-        }, 1200);
-
-        btn.disabled = false;
-        icon.classList.remove('animate-spin');
-        isUpdating = false;
+        } finally {
+          btn.disabled = false;
+          icon.classList.remove('animate-spin');
+          isUpdating = false;
+          releaseAutoUpdateLock();
+        }
       }
 
       function loadSampleCves() {
@@ -2070,6 +2411,11 @@
         try {
           const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
           await dirWriteChain.catch(() => { });
+          const hasExistingData = state.cves.length > 0 || state.watchlist.length > 0;
+          if (hasExistingData && !window.confirm(`目前已有 ${state.cves.length} 筆 CVE 與 ${state.watchlist.length} 個追蹤項目。\n連結「${handle.name}」後會以資料夾內容覆蓋目前設定（分頁重複的 CVE 會依 ID 去重）。確定要繼續嗎？`)) {
+            showToast('已取消連結資料夾，目前資料未變更', 'info');
+            return;
+          }
           dirHandle = handle;
           dirPermission = 'granted';
           try {
@@ -2118,7 +2464,7 @@
         if (!handle) return;
         if (!(await ensureDirPermission(false, handle))) throw dirPermissionError();
         await writeJsonFileToDir('cve-tracker-config.json', {
-          schemaVersion: 1,
+          schemaVersion: STATE_SCHEMA_VERSION,
           updatedAt: new Date().toISOString(),
           schedule: state.schedule,
           watchlist: state.watchlist,
@@ -2146,6 +2492,7 @@
         if (!handle) return false;
         if (!(await ensureDirPermission(false, handle))) throw dirPermissionError();
         let loadedCves = [];
+        let skippedCves = 0;
         let foundConfig = false;
         let foundPages = false;
         let configEntry = null;
@@ -2164,12 +2511,26 @@
         if (configEntry) {
           try {
             const parsed = JSON.parse(await (await configEntry.getFile()).text());
+            const version = Number(parsed.schemaVersion);
+            if (Number.isFinite(version) && version > STATE_SCHEMA_VERSION) {
+              throw new Error(`資料夾設定版本 ${version} 高於目前支援的 ${STATE_SCHEMA_VERSION}`);
+            }
             foundConfig = true;
-            if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
-            if (parsed.schedule) state.schedule = { ...state.schedule, ...parsed.schedule };
-            if (parsed.lastSyncAt) state.lastSyncAt = parsed.lastSyncAt;
+            if (parsed.watchlist !== undefined) {
+              const nextWatchlist = sanitizeWatchlist(parsed.watchlist);
+              if (Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0 && nextWatchlist.length === 0) {
+                showToast('資料夾中的追蹤清單格式不正確，已保留目前清單', 'warn');
+              } else {
+                state.watchlist = nextWatchlist;
+              }
+            }
+            if (parsed.schedule !== undefined) state.schedule = sanitizeSchedule(parsed.schedule);
+            if (typeof parsed.lastSyncAt === 'string' && !Number.isNaN(new Date(parsed.lastSyncAt).getTime())) {
+              state.lastSyncAt = parsed.lastSyncAt;
+            }
           } catch (err) {
             console.warn('config JSON parse failed', err);
+            showToast(`資料夾設定檔讀取失敗：${err.message}`, 'warn');
           }
         }
 
@@ -2179,14 +2540,21 @@
             const parsed = JSON.parse(await (await entry.getFile()).text());
             if (Array.isArray(parsed.items)) {
               foundPages = true;
-              loadedCves = loadedCves.concat(parsed.items);
+              parsed.items.forEach((raw, index) => {
+                const record = normalizeCveRecord(raw, `${entry.name}.items[${index}]`, false);
+                if (record) loadedCves.push(record);
+                else skippedCves++;
+              });
             }
           } catch (err) {
             console.warn(`page JSON parse failed: ${entry.name}`, err);
           }
         }
 
-        if (foundPages) state.cves = loadedCves;
+        if (foundPages) state.cves = mergeCveList(loadedCves).slice(0, MAX_CVES);
+        if (skippedCves > 0) {
+          showToast(`資料夾中有 ${skippedCves} 筆 CVE 格式不正確，已略過`, 'warn');
+        }
         if (foundConfig || foundPages) {
           state.initialized = true;
           saveState();
@@ -2535,14 +2903,45 @@
 
       // Modal focus management
       const modalFocusReturn = new WeakMap();
+      const openModalStack = [];
+      const modalBackgroundState = new Map();
 
       function getFocusable(modal) {
         return [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
           .filter(el => !el.disabled && el.offsetParent !== null);
       }
 
+      function setModalBackground(active, modal) {
+        if (active) {
+          [...document.body.children].forEach(el => {
+            if (el === modal || el.contains(modal)) return;
+            if (['SCRIPT', 'STYLE', 'LINK', 'META'].includes(el.tagName)) return;
+            if (!modalBackgroundState.has(el)) {
+              modalBackgroundState.set(el, { inert: el.inert, ariaHidden: el.getAttribute('aria-hidden') });
+            }
+            el.inert = true;
+            el.setAttribute('aria-hidden', 'true');
+          });
+        } else {
+          modalBackgroundState.forEach((prev, el) => {
+            el.inert = prev.inert;
+            if (prev.ariaHidden === null) el.removeAttribute('aria-hidden');
+            else el.setAttribute('aria-hidden', prev.ariaHidden);
+          });
+          modalBackgroundState.clear();
+        }
+      }
+
+      function refreshModalBackground() {
+        setModalBackground(false);
+        const top = openModalStack[openModalStack.length - 1];
+        if (top) setModalBackground(true, top);
+      }
+
       function openModal(modal) {
         modalFocusReturn.set(modal, document.activeElement);
+        if (!openModalStack.includes(modal)) openModalStack.push(modal);
+        refreshModalBackground();
         modal.classList.remove('hidden');
         const first = getFocusable(modal)[0];
         (first || modal).focus();
@@ -2550,8 +2949,12 @@
 
       function closeModal(modal) {
         modal.classList.add('hidden');
+        const index = openModalStack.indexOf(modal);
+        if (index !== -1) openModalStack.splice(index, 1);
+        refreshModalBackground();
         const target = modalFocusReturn.get(modal);
-        if (target && typeof target.focus === 'function') target.focus();
+        if (target && target.isConnected && typeof target.focus === 'function') target.focus();
+        else if (!openModalStack.length) document.querySelector('.tab-btn[aria-selected="true"]')?.focus();
       }
 
       function trapFocus(event, modal) {
@@ -2600,7 +3003,7 @@
         document.getElementById('detailMeta').textContent = `追蹤項目：${(item.keywords || []).join('、') || '未分類'} · 發布日期：${formatDate(item.published)}${intel ? ` · ${intel}` : ''}`;
         document.getElementById('detailDescription').textContent = item.description;
         document.getElementById('detailNvdLink').href = `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(item.id)}`;
-        document.getElementById('detailRefs').innerHTML = (item.references || []).map(u =>
+        document.getElementById('detailRefs').innerHTML = (item.references || []).filter(isSafeReferenceUrl).map(u =>
           `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline break-all">${escapeHtml(u)}</a></li>`
         ).join('') || '<li class="text-slate-500">無額外參考連結</li>';
         document.getElementById('btnToggleAck').textContent = item.acknowledged ? '取消標記已處理' : '標記為已處理';
@@ -2613,12 +3016,11 @@
       detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetailModal(); });
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-          if (!detailModal.classList.contains('hidden')) closeDetailModal();
-          const onboarding = document.getElementById('onboardingModal');
-          if (!onboarding.classList.contains('hidden')) closeOnboardingModal();
+          const top = openModalStack[openModalStack.length - 1];
+          if (top) closeModal(top);
         }
-        trapFocus(e, detailModal);
-        trapFocus(e, document.getElementById('onboardingModal'));
+        const top = openModalStack[openModalStack.length - 1];
+        if (top) trapFocus(e, top);
       });
       document.getElementById('btnToggleAck').addEventListener('click', () => {
         const item = state.cves.find(c => c.id === currentDetailId);
@@ -2663,7 +3065,7 @@
       // OS Script Generators (auto-detect hosted URL like GitHub Pages)
       function getTargetAutoUpdateUrl() {
         const isWeb = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-        const base = isWeb ? `${window.location.origin}${window.location.pathname}` : 'file:///C:/path/to/index.html';
+        const base = isWeb ? `${window.location.origin}${window.location.pathname}` : window.location.href.split(/[?#]/)[0];
         return `${base}?autoupdate=1`;
       }
 
@@ -2757,7 +3159,7 @@ Write-Host ("Done! Found " + $wl.Count + " items -> cve-radar-local-scan.json") 
       }
 
       function downloadUnixScannerSh() {
-        const sh = `#!/bin/bash
+        const sh = String.raw`#!/bin/bash
 set -e
 echo "正在掃描本機軟體與專案套件..."
 python3 - << 'PY'
@@ -2774,7 +3176,7 @@ if os.path.isdir('/Applications'):
         if f.endswith('.app'):
             clean(f)
 
-for cmd in (['brew', 'list', '--formula'], ['dpkg-query', '-W', '-f=${Package}\n'], ['rpm', '-qa', '--qf', '%{NAME}\n']):
+for cmd in (['brew', 'list', '--formula'], ['dpkg-query', '-W', '-f=@@DPKG_PKG@@\n'], ['rpm', '-qa', '--qf', '%{NAME}\n']):
     try:
         out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True)
         for line in out.splitlines():
@@ -2808,7 +3210,7 @@ with open('cve-radar-local-scan.json', 'w', encoding='utf-8') as f:
     json.dump(out, f, ensure_ascii=False, indent=2)
 print(f"完成！共掃描 {len(wl)} 項，已產出 cve-radar-local-scan.json")
 PY
-`;
+`.replace('@@DPKG_PKG@@', '${Package}');
         downloadTextFile('scan-local-software.sh', sh, 'text/plain');
         showToast('已下載 Mac/Linux 掃描腳本！執行 bash scan-local-software.sh 即可產出 JSON', 'success');
       }
@@ -2844,11 +3246,56 @@ PY
         return 'RRULE:FREQ=DAILY';
       }
 
+      function getIcsUid() {
+        const s = state.schedule;
+        const detail = s.frequency === 'weekly' ? (s.dayOfWeek || '1') : s.frequency === 'monthly' ? (s.dayOfMonth || '1') : 'daily';
+        return `cve-radar-${s.frequency}-${detail}-${String(s.time || '09:00').replace(':', '')}@cve-radar.local`;
+      }
+
+      function getIcsTimezoneBlock(timeZone, start) {
+        const offsetMinutes = -start.getTimezoneOffset();
+        const sign = offsetMinutes >= 0 ? '+' : '-';
+        const abs = Math.abs(offsetMinutes);
+        const offset = `${sign}${pad2(Math.floor(abs / 60))}${pad2(abs % 60)}`;
+        return [
+          'BEGIN:VTIMEZONE',
+          `TZID:${timeZone}`,
+          'BEGIN:STANDARD',
+          'DTSTART:19700101T000000',
+          `TZOFFSETFROM:${offset}`,
+          `TZOFFSETTO:${offset}`,
+          `TZNAME:${timeZone}`,
+          'END:STANDARD',
+          'END:VTIMEZONE'
+        ];
+      }
+
+      // RFC 5545：每行最多 75 octets，續行以一個空白開頭。
+      function foldIcsLine(line) {
+        const encoder = new TextEncoder();
+        const lines = [];
+        let current = '';
+        let bytes = 0;
+        for (const char of line) {
+          const size = encoder.encode(char).length;
+          if (bytes + size > 75) {
+            lines.push(current);
+            current = ` ${char}`;
+            bytes = 1 + size;
+          } else {
+            current += char;
+            bytes += size;
+          }
+        }
+        lines.push(current);
+        return lines.join('\r\n');
+      }
+
       document.getElementById('btnDownloadIcs').addEventListener('click', () => {
         const start = getNextRunDate(new Date());
         const end = new Date(start.getTime() + 15 * 60000);
         const timeZone = getResolvedTimeZone();
-        const ics = [
+        const lines = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
           'PRODID:-//CVE Radar//Local Scheduler//ZH',
@@ -2856,20 +3303,22 @@ PY
           'METHOD:PUBLISH',
           'X-WR-CALNAME:CVE Radar 排程',
           `X-WR-TIMEZONE:${timeZone}`,
+          ...getIcsTimezoneBlock(timeZone, start),
           'BEGIN:VEVENT',
-          'UID:cve-radar-schedule@local',
+          `UID:${getIcsUid()}`,
           `DTSTAMP:${formatIcsUtc(new Date())}`,
           `DTSTART;TZID=${timeZone}:${formatIcsLocal(start)}`,
           `DTEND;TZID=${timeZone}:${formatIcsLocal(end)}`,
           getIcsRrule(),
           'SUMMARY:CVE Radar 定期漏洞檢查',
           'DESCRIPTION:開啟本機 CVE Radar 網頁執行自動偵測',
+          `URL:${getTargetAutoUpdateUrl()}`,
           'STATUS:CONFIRMED',
           'TRANSP:OPAQUE',
           'END:VEVENT',
-          'END:VCALENDAR',
-          ''
-        ].join('\r\n');
+          'END:VCALENDAR'
+        ];
+        const ics = `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
         downloadTextFile('cve-radar-reminder.ics', ics, 'text/calendar');
         showToast('已下載定期行事曆提醒 (.ics)', 'success');
       });
@@ -2878,6 +3327,12 @@ PY
       const dropZone = document.getElementById('dropZoneStorage');
       const fileInput = document.getElementById('fileInputStorage');
       dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
       dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-cyan-400'); });
       dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-cyan-400'));
       dropZone.addEventListener('drop', e => {
@@ -2885,10 +3340,13 @@ PY
         dropZone.classList.remove('border-cyan-400');
         handleJsonImport(e.dataTransfer.files[0]);
       });
-      fileInput.addEventListener('change', e => handleJsonImport(e.target.files[0]));
+      fileInput.addEventListener('change', e => {
+        handleJsonImport(e.target.files[0]);
+        e.target.value = '';
+      });
 
       document.getElementById('btnExportAllJson').addEventListener('click', () => {
-        const { nvdApiKey, ...safeState } = state;
+        const { nvdApiKey: _nvdApiKey, ...safeState } = state;
         const backup = {
           schemaVersion: 1,
           exportedAt: new Date().toISOString(),
@@ -2898,13 +3356,37 @@ PY
         showToast('已匯出完整 JSON 備份（不含 NVD API Key）', 'success');
       });
 
+      document.getElementById('btnDownloadCorruptedState').addEventListener('click', () => {
+        let raw = null;
+        try { raw = localStorage.getItem(CORRUPTED_BACKUP_KEY); } catch { }
+        if (!raw) {
+          showToast('目前沒有損壞資料備份', 'info');
+          return;
+        }
+        downloadTextFile('cve-radar-corrupted-state.json', raw, 'application/json');
+        showToast('已下載損壞資料的原始備份', 'success');
+      });
+
       document.getElementById('btnClearAllData').addEventListener('click', async () => {
         if (dirWriteTimer) {
           clearTimeout(dirWriteTimer);
           dirWriteTimer = null;
         }
         await dirWriteChain.catch(() => { });
+        if (cvesPersistTimer) {
+          clearTimeout(cvesPersistTimer);
+          cvesPersistTimer = null;
+        }
+        await cvesPersistChain.catch(() => { });
         try { localStorage.removeItem(STORAGE_KEY); } catch { }
+        try { localStorage.removeItem(STATE_REV_KEY); } catch { }
+        try { localStorage.removeItem(CORRUPTED_BACKUP_KEY); } catch { }
+        writeSessionApiKey('');
+        try {
+          await idbDelete(CVES_DB_KEY);
+        } catch (err) {
+          console.warn('清除 IndexedDB CVE 資料失敗', err);
+        }
         try {
           await clearDirHandle();
         } catch (err) {
@@ -2916,7 +3398,7 @@ PY
         currentPage = 1;
         renderAll();
         refreshScheduleInputs();
-        showToast('已清除 LocalStorage 資料與資料夾連結', 'warn');
+        showToast('已清除本機儲存資料（LocalStorage／IndexedDB）與資料夾連結', 'warn');
       });
 
       // Onboarding Modal
@@ -2926,7 +3408,10 @@ PY
         saveState();
         closeOnboardingModal();
       });
-      document.getElementById('onboardingFileInput').addEventListener('change', e => handleJsonImport(e.target.files[0]));
+      document.getElementById('onboardingFileInput').addEventListener('change', e => {
+        handleJsonImport(e.target.files[0]);
+        e.target.value = '';
+      });
       document.getElementById('btnDownloadTemplateJson').addEventListener('click', () => {
         const tpl = {
           watchlist: [
@@ -2976,35 +3461,67 @@ PY
       try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch { }
       applyTheme(savedTheme);
 
-      function claimAutoUpdateLock() {
-        return new Promise(resolve => {
-          if (!('BroadcastChannel' in window)) return resolve(true);
-          const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `cve-${Date.now()}-${Math.random()}`;
-          const channel = new BroadcastChannel('cve-radar-instance');
-          let settled = false;
-          const settle = value => {
-            if (settled) return;
-            settled = true;
-            resolve(value);
-          };
-          channel.onmessage = event => {
-            const message = event.data || {};
-            if (message.type === 'ping' && message.id !== id) {
-              channel.postMessage({ type: 'pong', for: message.id });
-            } else if (message.type === 'pong' && message.for === id) {
-              settle(false);
-            }
-          };
-          channel.postMessage({ type: 'ping', id });
-          setTimeout(() => settle(true), 250);
-          window.addEventListener('beforeunload', () => channel.close(), { once: true });
-        });
+      const INSTANCE_ID = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `cve-${Date.now()}-${Math.random()}`;
+      const UPDATE_LOCK_KEY = 'cve_radar_update_lock_v1';
+      const UPDATE_LOCK_TTL_MS = 90000;
+      let updateLockTimer = null;
+
+      function readUpdateLock() {
+        try {
+          return JSON.parse(localStorage.getItem(UPDATE_LOCK_KEY) || 'null');
+        } catch {
+          return null;
+        }
       }
+
+      function renewUpdateLock() {
+        try {
+          localStorage.setItem(UPDATE_LOCK_KEY, JSON.stringify({ id: INSTANCE_ID, expiresAt: Date.now() + UPDATE_LOCK_TTL_MS }));
+        } catch { }
+      }
+
+      function claimAutoUpdateLock() {
+        const current = readUpdateLock();
+        if (current && current.id !== INSTANCE_ID && Number(current.expiresAt) > Date.now()) return false;
+        renewUpdateLock();
+        const check = readUpdateLock();
+        if (!check || check.id !== INSTANCE_ID) return false;
+        if (updateLockTimer) clearInterval(updateLockTimer);
+        updateLockTimer = setInterval(renewUpdateLock, 30000);
+        return true;
+      }
+
+      function releaseAutoUpdateLock() {
+        if (updateLockTimer) {
+          clearInterval(updateLockTimer);
+          updateLockTimer = null;
+        }
+        const current = readUpdateLock();
+        if (current && current.id === INSTANCE_ID) {
+          try { localStorage.removeItem(UPDATE_LOCK_KEY); } catch { }
+        }
+      }
+      window.addEventListener('pagehide', releaseAutoUpdateLock);
+
+      window.addEventListener('storage', event => {
+        if (!event.newValue || isUpdating) return;
+        // IndexedDB 模式以 revision key 通知；LocalStorage 後備模式才監聽 state key。
+        if (event.key !== STATE_REV_KEY && !(event.key === STORAGE_KEY && !idbAvailable)) return;
+        loadPersistedState()
+          .then(next => {
+            state = next;
+            currentPage = 1;
+            renderAll();
+            showToast('已同步其他分頁的資料變更', 'info');
+          })
+          .catch(err => console.warn('storage sync failed', err));
+      });
 
       async function initApp() {
         if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
           navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service Worker 註冊失敗', err));
         }
+        state = await loadPersistedState();
         await restoreDirHandle();
         if (state.migratedFromVersion) {
           const migratedFrom = state.migratedFromVersion;
@@ -3013,6 +3530,13 @@ PY
           console.info(`LocalStorage state migrated from schema v${migratedFrom}`);
         }
         renderAll();
+        if (window.__cdnErrors && window.__cdnErrors.length) {
+          showToast('部分外部資源載入失敗，圖表或圖示可能無法顯示；請檢查網路後重新整理', 'warn');
+        }
+        if (corruptedBackupCreated) {
+          corruptedBackupCreated = false;
+          showToast('本機儲存資料損壞，原始內容已保留；可在「資料與備份」下載備份。', 'warn');
+        }
         const params = new URLSearchParams(window.location.search);
         const isAutoUpdate = params.get('autoupdate') === '1';
         if (!state.initialized) {
@@ -3029,7 +3553,11 @@ PY
           runCveUpdate();
         }
       }
-      initApp();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp, { once: true });
+      } else {
+        initApp();
+      }
     })();
   </script>
 </body>

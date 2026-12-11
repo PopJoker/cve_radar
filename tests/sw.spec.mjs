@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+// 此檔需要真正的 Service Worker，覆寫全域的 block 設定。
+test.use({ serviceWorkers: 'allow' });
+
 test('Service Worker 註冊、啟用並快取應用外殼', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(
